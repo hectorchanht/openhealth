@@ -56,6 +56,26 @@ ol.road li{margin:0 0 10px}
 footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:26px 34px;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem;margin-top:26px}
 footer p{margin:0}footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .footer-legal{color:var(--muted);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
+.halls-nav{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.halls-nav a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:600}
+.halls-nav a:hover,.halls-nav a:focus-visible{border-color:var(--accent)}
+.hall{padding-top:8px;scroll-margin-top:12px}
+.hall>h3{font-size:1.3rem;margin:18px 0 12px;display:flex;align-items:baseline;gap:10px}
+.hall .glyph{font-family:var(--serif);font-size:1.9rem;color:var(--accent-soft);line-height:1}
+.hc{scroll-margin-top:12px}
+.hc h4{font-size:1.12rem;line-height:1.35;margin:0 0 .5em;text-wrap:balance}
+.hc h4 a{color:var(--text);text-decoration:none}.hc h4 a:hover{text-decoration:underline;text-underline-offset:3px}
+.hc:target{border-color:var(--accent)}
+.hc .gist{color:#e8e2d9;margin:0 0 12px}
+.hc h5{font-size:.85rem;margin:14px 0 6px;color:var(--text);letter-spacing:.02em}
+.hc ul{margin:0;padding-left:1.2em;color:#d6d0c8}.hc li{margin:0 0 6px}
+.hc .flags{margin:14px 0 4px;padding:12px 16px;border:1px solid #6b4a24;border-radius:12px;background:#1d1812}
+.hc .flags h5{margin-top:0;color:#f2b872}
+.hc .flags li{color:#f1e6d6}
+.hc .sos{margin:8px 0 0;color:#f2b872;font-weight:700;font-size:.92rem}
+.hc .src{margin-top:14px;font-size:.85rem;color:var(--muted)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px;border-radius:4px}
+::selection{background:#3fb68b55}
 @media (max-width:520px){header.utility{min-height:56px}footer{align-items:flex-start;flex-direction:column}}
 </style>
   <link rel="canonical" href="https://openhealth.dawnstudio.app/">
@@ -78,6 +98,9 @@ footer p{margin:0}footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-i
     <div class="status"><span data-i18n="status"></span></div>
   </div>
   <section class="block"><div class="kicker" data-i18n="whatH"></div><h2 data-i18n="whatH"></h2><div id="what"></div></section>
+  <section class="block" id="cards"><h2 data-i18n="cardsH"></h2><p data-i18n="cardsIntro"></p>
+    <nav class="halls-nav" aria-label="Halls"><a href="#hall-sheng" lang="zh-Hant">生</a><a href="#hall-lao" lang="zh-Hant">老</a><a href="#hall-bing" lang="zh-Hant">病</a><a href="#hall-si" lang="zh-Hant">死</a></nav>
+    <div id="halls"></div></section>
   <section class="block"><div class="kicker" data-i18n="goalH"></div><h2 data-i18n="goalH"></h2><p data-i18n="goal"></p></section>
   <section class="block"><div class="kicker" data-i18n="roadH"></div><h2 data-i18n="roadH"></h2><ol class="road" id="road"></ol></section>
   <section class="block"><div class="kicker" data-i18n="statusH"></div><h2 data-i18n="statusH"></h2><p data-i18n="statusBody"></p></section>
@@ -94,22 +117,26 @@ footer p{margin:0}footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-i
   </div>
 </footer>
 </div>
+<script src="/cards.js"></script>
 <script>
-const I={"en": {"promise": "Birth, aging, sickness and death — in the plainest language.", "desc": "OpenHealth opens the whole of health — birth, aging, sickness and death — in the plainest language, for ages 3 to 90, organised by the four stages every life passes through. Education, never diagnosis.", "whatH": "What it is", "goalH": "END GOAL", "goal": "Open medical knowledge that sits behind jargon, fear and appointment slots: the whole of health, in the plainest language, for ages 3 to 90, organised by the four stages every life passes through — 生老病死， the one market that includes literally everyone, because nobody opts out of being born, aging, getting sick, and dying.", "roadH": "ROADMAP", "statusH": "STATUS", "status": "Founding — direction set, grilling not yet done. No content cards are published yet; the seed content pack is the next step.", "statusBody": "This page is the live initialization of OpenHealth. The founding direction is on record (brief filed 2026-11-21); grilling is not yet done and no content cards are published yet — the seed content pack is the next step. Nothing here is presented as finished.", "guardH": "Guardrails", "guard": "Education, NEVER diagnosis or treatment instruction for an individual: cards explain conditions and systems; personal decisions route to clinicians, and red-flag content errs toward “seek care now”. Every medical claim is sourced and dated — medical knowledge changes, so review cadence is part of the product, and stale cards are defects. Tone: calm, plain, human — health content is read by frightened people at 3am.", "foot": "Dawn Studio · Independent software.", "hall": "OpenSchool family", "what": [["生 — Birth", "Birth, children, development: what normal looks like, what to watch, when to see a doctor."], ["老 — Aging", "Parents' and your own aging — mobility, memory, medicines, care options; written for the adult child as much as the elder."], ["病 — Illness", "Plain-language explainers of common conditions and symptoms — what it is, what doctors do about it, red flags that mean “go now”, how to prepare for the appointment and what to ask."], ["死 — End of life", "Hospice and palliative care in plain words, advance directives, wills — cross-linked to OpenLaw — with grief and family logistics handled gently and factually. Plus a standing layer: how to deal with the medical system itself — referrals, waitlists, second opinions and records (Hong Kong + Canada first)."]], "road": ["Seed content pack — the four halls （生老病死） × starter cards", "Space — the founding home for the work", "Grilling — audience order, clinician review route, Hong Kong vs Canada systems first"]}, "zh": {"promise": "生老病死，用最直白嘅語言講明。", "desc": "OpenHealth 打開成個醫療世界 — 生、老、病、死 — 用最直白嘅語言，3 到 90 歲，按每個人生必經嘅四個階段去組織。係教育，永遠唔係診斷。", "whatH": "呢個係咩", "goalH": "終極目標 · END GOAL", "goal": "打開被術語、恐懼同預約時段擋住嘅醫療知識：成個健康世界，用最直白嘅語言，3 到 90 歲，按每個人生必經嘅四個階段去組織 — 生老病死，係唯一包括每一個人嘅市場，因為冇人可以唔出生、唔老、唔病、唔死。", "roadH": "路線圖 · ROADMAP", "statusH": "現況 · STATUS", "status": "創建中 — 方向已定，grilling 未完成。暫時未有內容卡出版；下一步係種子內容包。", "statusBody": "呢一頁係 OpenHealth 嘅 live 初始化。立派方向已存檔（文件於 2026-11-21 存檔）；grilling 未完成，暫時未有內容卡出版 —— 下一步係種子內容包。呢度冇任何嘢扮成已完成。", "guardH": "守則", "guard": "係教育，永遠唔係為個人作診斷或治療指示：卡片解說病症同制度；個人決定交返俾臨床醫生，紅旗內容寧可叫你「即刻求醫」。每項醫療講法都有來源同日期 — 醫學知識會變，覆核節奏係產品嘅一部分，過期卡係缺陷。語氣：平靜、直白、有人味 — 健康內容係俾半夜三點驚緊嘅人睇嘅。", "foot": "Dawn Studio · 獨立軟件。", "hall": "OpenSchool 家族", "what": [["生", "出生、兒童、成長：咩係正常、要留意咩、幾時要睇醫生。"], ["老", "父母同自己嘅老去 — 行動、記憶、藥物、照顧選擇；為成年子女而寫，亦為長者而寫。"], ["病", "常見病症同症狀嘅直白解說 — 係咩嚟、醫生會點處理、邊啲係「即刻去」嘅紅旗、點準備覆診同問咩。"], ["死", "紓緩同臨終照顧嘅直白講法、預設醫療指示、遺囑 — 互連 OpenLaw — 哀傷同家庭安排，溫和而如實咁處理。另有常設一層：點樣同醫療系統打交道 — 轉介、輪候、第二意見、病歷（香港 + 加拿大先行）。"]], "road": ["種子內容包 — 生老病死四個大堂 × 入門卡", "Space — 呢個項目嘅立派基地", "Grilling — 受眾次序、臨床覆核路線、香港 vs 加拿大醫療系統邊個先"]}};
+const I={"en": {"promise": "Birth, aging, sickness and death — in the plainest language.", "desc": "OpenHealth opens the whole of health — birth, aging, sickness and death — in the plainest language, for ages 3 to 90, organised by the four stages every life passes through. Education, never diagnosis.", "whatH": "What it is", "goalH": "END GOAL", "goal": "Open medical knowledge that sits behind jargon, fear and appointment slots: the whole of health, in the plainest language, for ages 3 to 90, organised by the four stages every life passes through — 生老病死， the one market that includes literally everyone, because nobody opts out of being born, aging, getting sick, and dying.", "roadH": "ROADMAP", "statusH": "STATUS", "status": "Seed pack live — 8 sourced starter cards across the four halls. Grilling is next.", "statusBody": "Roadmap step 1 is done: the seed content pack is published above — 8 starter cards, two in each of the four halls （生老病死）, each sourced to WHO, NHS, CDC or the Hong Kong Health Bureau and checked against those sources on 2026-12-06. No clinician has reviewed them yet; setting up that review route is part of grilling (step 3). Next: step 2, the Space. Nothing here is presented as finished, and nothing here is advice for you personally.", "guardH": "Guardrails", "guard": "Education, NEVER diagnosis or treatment instruction for an individual: cards explain conditions and systems; personal decisions route to clinicians, and red-flag content errs toward “seek care now”. Every medical claim is sourced and dated — medical knowledge changes, so review cadence is part of the product, and stale cards are defects. Tone: calm, plain, human — health content is read by frightened people at 3am.", "cardsH": "Starter cards", "cardsIntro": "Information, not diagnosis. Each card says what is usual, the signs that mean get help now, and what to ask — with its source and the date it was checked.", "foot": "Dawn Studio · Independent software.", "hall": "OpenSchool family", "what": [["生 — Birth", "Birth, children, development: what normal looks like, what to watch, when to see a doctor."], ["老 — Aging", "Parents' and your own aging — mobility, memory, medicines, care options; written for the adult child as much as the elder."], ["病 — Illness", "Plain-language explainers of common conditions and symptoms — what it is, what doctors do about it, red flags that mean “go now”, how to prepare for the appointment and what to ask."], ["死 — End of life", "Hospice and palliative care in plain words, advance directives, wills — cross-linked to OpenLaw — with grief and family logistics handled gently and factually. Plus a standing layer: how to deal with the medical system itself — referrals, waitlists, second opinions and records (Hong Kong + Canada first)."]], "road": ["Seed content pack — the four halls （生老病死） × starter cards — done 2026-12-06, 8 cards", "Space — the founding home for the work", "Grilling — audience order, clinician review route, Hong Kong vs Canada systems first"]}, "zh": {"promise": "生老病死，用最直白嘅語言講明。", "desc": "OpenHealth 打開成個醫療世界 — 生、老、病、死 — 用最直白嘅語言，3 到 90 歲，按每個人生必經嘅四個階段去組織。係教育，永遠唔係診斷。", "whatH": "呢個係咩", "goalH": "終極目標 · END GOAL", "goal": "打開被術語、恐懼同預約時段擋住嘅醫療知識：成個健康世界，用最直白嘅語言，3 到 90 歲，按每個人生必經嘅四個階段去組織 — 生老病死，係唯一包括每一個人嘅市場，因為冇人可以唔出生、唔老、唔病、唔死。", "roadH": "路線圖 · ROADMAP", "statusH": "現況 · STATUS", "status": "種子內容包已上線 — 四個大堂共 8 張有來源嘅入門卡。下一步係 grilling。", "statusBody": "路線圖第 1 步已完成：種子內容包已喺上面出版——8 張入門卡，生老病死每個大堂兩張，每張都有 WHO、NHS、CDC 或香港醫務衞生局來源，2026-12-06 對照原文核對過。暫時未有臨床醫生覆核；建立覆核路線係 grilling（第 3 步）嘅一部分。下一步：第 2 步 Space。呢度冇任何嘢扮成已完成，亦唔係針對你個人嘅醫療建議。", "guardH": "守則", "guard": "係教育，永遠唔係為個人作診斷或治療指示：卡片解說病症同制度；個人決定交返俾臨床醫生，紅旗內容寧可叫你「即刻求醫」。每項醫療講法都有來源同日期 — 醫學知識會變，覆核節奏係產品嘅一部分，過期卡係缺陷。語氣：平靜、直白、有人味 — 健康內容係俾半夜三點驚緊嘅人睇嘅。", "cardsH": "入門卡", "cardsIntro": "係資訊，唔係診斷。每張卡講清楚咩係常見、邊啲徵狀要即刻求醫、可以問醫生咩——附來源同核對日期。", "foot": "Dawn Studio · 獨立軟件。", "hall": "OpenSchool 家族", "what": [["生", "出生、兒童、成長：咩係正常、要留意咩、幾時要睇醫生。"], ["老", "父母同自己嘅老去 — 行動、記憶、藥物、照顧選擇；為成年子女而寫，亦為長者而寫。"], ["病", "常見病症同症狀嘅直白解說 — 係咩嚟、醫生會點處理、邊啲係「即刻去」嘅紅旗、點準備覆診同問咩。"], ["死", "紓緩同臨終照顧嘅直白講法、預設醫療指示、遺囑 — 互連 OpenLaw — 哀傷同家庭安排，溫和而如實咁處理。另有常設一層：點樣同醫療系統打交道 — 轉介、輪候、第二意見、病歷（香港 + 加拿大先行）。"]], "road": ["種子內容包 — 生老病死四個大堂 × 入門卡 — 2026-12-06 完成，8 張", "Space — 呢個項目嘅立派基地", "Grilling — 受眾次序、臨床覆核路線、香港 vs 加拿大醫療系統邊個先"]}};
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function setLang(l){
   document.documentElement.lang = l==="zh" ? "zh-Hant" : "en";
   document.querySelectorAll("[data-i18n]").forEach(el=>{ const k=el.getAttribute("data-i18n"); if(typeof I[l][k]==="string") el.textContent=I[l][k]; });
   document.getElementById("what").innerHTML = I[l].what.map(x=>'<div class="card"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+'</p></div>').join("");
   document.getElementById("road").innerHTML = I[l].road.map(x=>'<li>'+esc(x)+'</li>').join("");
+  document.getElementById("halls").innerHTML = window.OpenHealthCards ? OpenHealthCards.renderHTML(l, new Date()) : "";
+  try{ const u=new URL(location.href); if(l==="zh") u.searchParams.set("lang","zh"); else u.searchParams.delete("lang"); history.replaceState(null,"",u); }catch(e){}
   document.getElementById("btn-en").setAttribute("aria-pressed", l==="en");
   document.getElementById("btn-zh").setAttribute("aria-pressed", l==="zh");
   try{localStorage.setItem("openhealth-lang", l)}catch(e){}
 }
 document.getElementById("btn-en").addEventListener("click",()=>setLang("en"));
 document.getElementById("btn-zh").addEventListener("click",()=>setLang("zh"));
-let init="en"; try{ init = localStorage.getItem("openhealth-lang")||"en" }catch(e){}
+let init="en"; try{ init = new URLSearchParams(location.search).get("lang") || localStorage.getItem("openhealth-lang") || "en" }catch(e){}
 setLang(init==="zh"?"zh":"en");
+if(location.hash){ const t=document.getElementById(location.hash.slice(1)); if(t) t.scrollIntoView(); }
 </script>
 <!-- Dawn Analytics (PostHog, anonymous, opt-out in footer/settings) -->
 <script>
