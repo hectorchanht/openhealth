@@ -76,6 +76,26 @@ ok(/property="og:image" content="https:\/\/openhealth\.dawnstudio\.app\/og\.png"
 ok(/rel="canonical"/.test(page), 'canonical link present');
 
 
+// --- the shared Dawn Space module: load the exact pinned bytes, or fail loudly ---------------
+// Storage rules come from https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js (repo dawn-studio). This pin
+// turns red the moment the shared copy changes, so every change there is re-read here before it is called fine.
+// DAWN_SPACE_FILE=<path> tests against a local checkout; DAWN_SPACE_URL=<url> against a preview.
+const SHARED_URL = 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js';
+const SHARED_MD5 = '49692b9e6639cc562293aa41bde9fea5';
+function loadShared() {
+  let src;
+  if (process.env.DAWN_SPACE_FILE) src = fs.readFileSync(process.env.DAWN_SPACE_FILE);
+  else src = require('child_process').execFileSync(process.execPath, ['-e',
+    'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
+    (process.env.DAWN_SPACE_URL || SHARED_URL) + '?v=' + Date.now()]);
+  const md5 = require('crypto').createHash('md5').update(src).digest('hex');
+  ok(md5 === SHARED_MD5, 'shared Dawn Space md5 ' + md5 + ' == pinned ' + SHARED_MD5);
+  const m = { exports: {} };
+  new Function('module', 'window', src.toString('utf8'))(m, undefined);
+  return m.exports;
+}
+global.DawnSpace = loadShared();
+
 // --- the Space (space.js) -----------------------------------------------------------
 const S = require('./space.js');
 const spaceSrc = fs.readFileSync(path.join(__dirname, 'space.js'), 'utf8');
@@ -141,6 +161,10 @@ ok(/data-sp-forget>/.test(e2.body.innerHTML), 'unreadable sheet: clear (the stat
 ok(/data-sp-forget disabled/.test(S.renderHTML(S.empty(), PUB, 'en')), 'empty, readable sheet: nothing to clear');
 // page wiring
 ok(/<script src="\/space\.js"><\/script>/.test(page) && page.indexOf('/cards.js') < page.indexOf('/space.js'), 'page loads space.js after cards.js');
+ok(page.includes('<script src="' + SHARED_URL + '"></script>') && page.indexOf(SHARED_URL) < page.indexOf('src="/space.js"'), 'page loads the one shared Dawn Space module (by URL, never a copy) before space.js');
+ok(S.KEY === 'openhealth-space-v1', 'storage key unchanged since step 2: no reader loses their sheet');
+ok(/DS\.openStore\(/.test(spaceSrc) && !/getItem\(KEY\)|setItem\(KEY/.test(spaceSrc), 'storage rules come from the shared module, not a private copy');
+ok(/getElementById\('space-body'\)/.test(spaceSrc) && /could not load/.test(spaceSrc), 'if the shared module fails to load, the sheet says so');
 ok(/id="space"/.test(page) && /id="space-body"/.test(page) && /href="#space"/.test(page), 'page has the #space section and a link to it');
 ok(/OpenHealthSpace\.mount\(/.test(page) && /OpenHealthCards\.published\(/.test(page) && /SPACE\.draw\(\)/.test(page), 'page mounts the Space on published cards and redraws on language switch');
 ok(/@media print/.test(page), 'sheet has a print layout');
@@ -157,6 +181,8 @@ async function live() {
     const local = md5(fs.readFileSync(path.join(__dirname, f)));
     ok(md5(body) === local, 'live ' + f + ' md5 ' + md5(body) + ' == repo ' + local);
   }
+  { const r = await fetch(SHARED_URL + '?v=' + Date.now(), { cache: 'no-store' }); const b = Buffer.from(await r.arrayBuffer());
+    ok(r.status === 200 && md5(b) === SHARED_MD5, 'live shared Dawn Space ' + r.status + ' md5 ' + md5(b) + ' == pinned ' + SHARED_MD5); }
   // bridges: each sibling page still has the anchor we link to
   for (const b of S.BRIDGES) {
     const u = new URL(b.url), anchor = u.hash.slice(1);

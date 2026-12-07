@@ -13,7 +13,7 @@ Status: the live page's STATUS section is the single public status. As of 2026-1
 ## Files
 - `index.html` — the page (EN / 繁中; `?lang=zh` and `#card-<id>` / `#hall-<id>` are URL state).
 - `cards.js` — the seed content pack: the one source of the published cards, plus the rules and renderer. No build, no deps.
-- `space.js` — the Space, “My appointment sheet” (`#space`): save cards, tick the questions to bring, add a note, print. Stored only in this browser (`localStorage` key `openhealth-space-v1`): card ids, question indexes, the card's `checked` date at save time, and the note. No card text, no network call, no analytics. Reads cards from `OpenHealthCards.published()`.
+- `space.js` — the Space, “My appointment sheet” (`#space`): save cards, tick the questions to bring, add a note, print. Stored only in this browser (`localStorage` key `openhealth-space-v1`): card ids, question indexes, the card's `checked` date at save time, and the note. No card text, no network call, no analytics. Reads cards from `OpenHealthCards.published()`. Its storage rules (device-local store, blocked storage detected, unreadable data never overwritten, orphans counted) come from the one shared Dawn Space module, `https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js` (repo dawn-studio), loaded by URL; `test.js` pins its MD5 (`SHARED_MD5`) and fetches it to test (`DAWN_SPACE_FILE=<path>` uses a local copy).
 - `test.js` — `node test.js` (offline) / `node test.js --live` (also checks the deployed files match the repo by MD5). CI runs it on every push and weekly.
 
 ## Card rules (test.js fails if any breaks)

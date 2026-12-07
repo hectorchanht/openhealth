@@ -11,10 +11,21 @@
  *  - A card updated after it was saved is flagged ("updated since you saved") so ticks are re-read.
  *  - A saved card that no longer exists is kept and counted (orphan), never silently dropped.
  *  - Bad stored data is refused whole; the reader is told and nothing is overwritten.
+ * Storage rules come from the one shared Dawn Space module (https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js,
+ * repo dawn-studio, owned by lib/dawn-space/v1/dawn-space.test.js): device-local store under KEY, blocked
+ * storage detected, unreadable data never overwritten, orphans counted, escaping. This file keeps only what is
+ * OpenHealth's own: the appointment-sheet entry (card, ticked questions, saved date, note), its strings, bridges
+ * and print. test.js pins the shared module's MD5.
  * Plain script, no build, no dependencies. Exposes window.OpenHealthSpace and module.exports.
  */
 (function (root) {
   'use strict';
+  var DS = (root && root.DawnSpace) || (typeof globalThis !== 'undefined' && globalThis.DawnSpace);
+  if (!DS) { // the shared module did not load: say so where the sheet would be, never fail silently
+    var el = root && root.document && root.document.getElementById('space-body');
+    if (el) el.innerHTML = '<p class="sp-warn" role="status">The appointment sheet could not load (dawnstudio.app unreachable). Nothing on this device was changed — reload to try again. ／ 覆診紙載入唔到（連唔到 dawnstudio.app）。呢部裝置上嘅資料冇改過——重新載入再試。</p>';
+    return;
+  }
 
   var KEY = 'openhealth-space-v1';
   var NOTE_MAX = 2000;
@@ -58,9 +69,7 @@
     }
   };
 
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
+  var esc = DS.esc;
   function empty() { return { v: 1, cards: {} }; }
   function isDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
 
@@ -102,7 +111,8 @@
       var e = s.cards[c.id]; if (!e) return;
       rows.push({ card: c, pick: e.pick.filter(function (i) { return i < c.en.ask.length; }), note: e.note, updated: e.saved !== c.checked });
     });
-    Object.keys(s.cards).forEach(function (id) { if (!byId(cards, id)) orphans.push(id); });
+    var ids = cards.map(function (c) { return c.id; });
+    Object.keys(s.cards).forEach(function (id) { if (ids.indexOf(id) < 0) orphans.push(id); });
     var q = rows.reduce(function (n, r) { return n + r.pick.length; }, 0);
     return { rows: rows, orphans: orphans, questions: q };
   }
@@ -141,11 +151,12 @@
 
   // ---- browser wiring -------------------------------------------------------------------------
   function mount(doc, win, getLang, getCards) {
-    var store = null, state = empty(), bad = false, noStore = false;
-    try { store = win.localStorage; store.setItem(KEY + '-probe', '1'); store.removeItem(KEY + '-probe'); } catch (e) { store = null; noStore = true; }
-    if (store) { try { state = parse(store.getItem(KEY)); } catch (e) { bad = true; state = empty(); } }
+    var ls; try { ls = win.localStorage; } catch (e) { ls = null; }
+    if (!ls) ls = { getItem: function () { throw new Error('blocked'); }, setItem: function () { throw new Error('blocked'); }, removeItem: function () {} };
+    var store = DS.openStore(ls, KEY, function (t) { try { return { state: parse(t) }; } catch (e) { return { error: e.message }; } }, empty);
+    var state = store.load(), bad = store.bad, noStore = !store.persistent;
 
-    function save() { if (store && !bad) { try { store.setItem(KEY, JSON.stringify(state)); } catch (e) { noStore = true; } } }
+    function save() { if (!bad && !noStore && !store.save(state)) noStore = true; }
     function decorate() {
       var l = getLang(), u = UI[l];
       Array.prototype.forEach.call(doc.querySelectorAll('article.hc[data-card]'), function (a) {
@@ -173,7 +184,7 @@
       } else if (t.hasAttribute('data-sp-forget')) {
         if (!win.confirm(UI[getLang()].confirm)) return;
         state = empty(); bad = false;
-        if (store) { try { store.removeItem(KEY); } catch (e) {} }
+        store.clear();
         draw();
       }
     });
