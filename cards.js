@@ -327,8 +327,8 @@
   ];
 
   var UI = {
-    en: { know: 'What to know', flags: 'Get help now if', ask: 'Questions to ask', source: 'Source', checked: 'Checked', link: 'Link to this card' },
-    zh: { know: '要知嘅嘢', flags: '有以下情況，即刻求醫', ask: '可以問醫生', source: '來源', checked: '核對日期', link: '連結到呢張卡' }
+    en: { know: 'What to know', flags: 'Get help now if', ask: 'Questions to ask', source: 'Source', checked: 'Checked', link: 'Link to this card', review: 'Not yet reviewed by a clinician — that review route is roadmap step 3.' },
+    zh: { know: '要知嘅嘢', flags: '有以下情況，即刻求醫', ask: '可以問醫生', source: '來源', checked: '核對日期', link: '連結到呢張卡', review: '暫時未經臨床醫生覆核——覆核路線係路線圖第 3 步。' }
   };
 
   function esc(s) {
@@ -386,7 +386,13 @@
       '<p class="src">' + esc(u.source) + ': ' + c.sources.map(function (s) {
         return '<a href="' + esc(s.url) + '" rel="noopener" target="_blank">' + esc(s.name) + '</a>';
       }).join(' · ') + ' · ' + esc(u.checked) + ' <time datetime="' + esc(c.checked) + '">' + esc(c.checked) + '</time></p>' +
+      '<p class="src review">' + esc(u.review) + '</p>' +
       '</article>';
+  }
+
+  // The cards that may be shown right now (valid and not stale), in pack order. The Space reads this.
+  function published(now) {
+    return CARDS.filter(function (c) { return cardProblems(c, now).length === 0; });
   }
 
   // Whole pack, grouped by hall, in hall order. Cards with problems are never rendered.
@@ -401,7 +407,7 @@
   }
 
   var api = { HALLS: HALLS, CARDS: CARDS, REVIEW_DAYS: REVIEW_DAYS, SOURCE_HOSTS: SOURCE_HOSTS,
-    isAuthority: isAuthority, cardProblems: cardProblems, renderHTML: renderHTML };
+    isAuthority: isAuthority, cardProblems: cardProblems, published: published, renderHTML: renderHTML };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OpenHealthCards = api;
 })(this);
