@@ -29,7 +29,7 @@ ok(mut(c => { c.zh.flags.pop(); }).some(p => /same number/.test(p)), 'EN / 繁�
 ok(C.isAuthority('https://www.who.int/x') && C.isAuthority('https://www.healthbureau.gov.hk/x') && !C.isAuthority('https://who.int.example/x'), 'authority host match');
 
 // --- the shipped pack ------------------------------------------------------------
-const PACK = 19; // the shipped pack size; STATUS must agree (tested below)
+const PACK = 20; // the shipped pack size; STATUS must agree (tested below)
 ok(C.CARDS.length === PACK, 'pack has ' + PACK + ' cards: ' + C.CARDS.length);
 C.CARDS.forEach(c => ok(C.cardProblems(c, NOW).length === 0, 'card ' + c.id + ' valid: ' + C.cardProblems(c, NOW).join('; ')));
 const ids = C.CARDS.map(c => c.id);
@@ -132,7 +132,9 @@ ok(ca.hall === 'bing' && ca.checked === '2026-12-10', 'Canada 811 card: sits in 
 // step 7: each jurisdiction named on the card has its own line, in EN and 繁中, sourced to its own official host (one source per jurisdiction)
 const CA_JUR = [['British Columbia', '卑詩省', 'healthlinkbc.ca'], ['Alberta', '亞省', 'albertahealthservices.ca'], ['Quebec', '魁北克', 'quebec.ca'], ['Nova Scotia', '新斯科舍省', 'novascotia.ca'],
   ['Ontario', '安大略省', 'ontario.ca'], ['Saskatchewan', '薩斯喀徹溫省', 'saskatchewan.ca'], ['Manitoba', '緬尼托巴省', 'gov.mb.ca'], ['New Brunswick', '紐賓士域省', 'gnb.ca'],
-  ['Newfoundland and Labrador', '紐芬蘭與拉布拉多省', 'gov.nl.ca'], ['Yukon', '育空', 'yukon.ca'], ['Northwest Territories', '西北地區', 'gov.nt.ca']];
+  ['Newfoundland and Labrador', '紐芬蘭與拉布拉多省', 'gov.nl.ca'], ['Yukon', '育空', 'yukon.ca'], ['Northwest Territories', '西北地區', 'gov.nt.ca'],
+  // step 8: PEI (its Find Health Care page loaded that day) and Nunavut (its Department of Health page) — every province and territory now
+  ['Prince Edward Island', '愛德華王子島', 'princeedwardisland.ca'], ['Nunavut', '努納武特', 'gov.nu.ca']];
 const onHost = (u, h) => new RegExp('^https://([a-z0-9-]+\\.)*' + h.replace(/\./g, '\\.') + '/').test(u);
 ok(ca.sources.length === CA_JUR.length && CA_JUR.every(j => ca.sources.filter(s => onHost(s.url, j[2])).length === 1), 'Canada 811 card: each jurisdiction sourced to its own official page, one each (' + CA_JUR.length + ')');
 CA_JUR.forEach((j, i) => ok(ca.en.know[i] && ca.en.know[i].startsWith(j[0] + ' — ') && ca.zh.know[i] && ca.zh.know[i].startsWith(j[1] + '——'), 'Canada 811 card: ' + j[0] + ' has its own line (EN + 繁中)'));
@@ -143,10 +145,11 @@ ok(/24 hours a day, 7 days a week/.test(caEn) && /5 pm to 9 am/.test(caEn) && /1
 ok(/240 languages/.test(caEn) && /240 種語言/.test(caZh), 'Canada 811 card: Alberta Health Link — 240+ languages');
 ok(/365 days a year/.test(caEn) && /Cree Territory of James Bay or Nunavik/.test(caEn) && /365 日/.test(caZh) && /Nunavik/.test(caZh), 'Canada 811 card: Info-Santé — 24h / 365 days, not in Cree Territory of James Bay or Nunavik');
 ok(/125 languages including Cantonese/.test(caEn) && /廣東話/.test(caZh) && /7‑1‑1/.test(caEn), 'Canada 811 card: Nova Scotia — 125+ languages incl. Cantonese, TTY 7-1-1');
-// PEI and Nunavut: no official page could be read on 2026-12-10 — named only in the one line that says so, never with a number or a service claim
-const unread = ca.en.know.filter(k => /Prince Edward Island|Nunavut\b/.test(k)), unreadZh = ca.zh.know.filter(k => /愛德華王子島|努納武特/.test(k));
-ok(unread.length === 1 && /could not read an official page/.test(unread[0]) && !/\d{3}/.test(unread[0]) && unreadZh.length === 1 && /讀唔到/.test(unreadZh[0]) && !/\d{3}/.test(unreadZh[0]), 'Canada 811 card: PEI and Nunavut appear only as not checked, with no number');
-ok(!/Prince Edward Island|Nunavut\b/.test(ca.en.gist + ca.en.title), 'Canada 811 card: the gist claims nothing about an unchecked province');
+// step 8: all 13 provinces and territories are on the card; no line says a jurisdiction could not be read any more
+ok(CA_JUR.length === 13 && ca.en.know.length === 13 && ca.zh.know.length === 13 && !/could not read an official page/.test(caEn) && !/讀唔到/.test(caZh), 'Canada 811 card: all 13 provinces and territories, no unread line left');
+const pei = ca.en.know.find(k => k.startsWith('Prince Edward Island')) || '', nu = ca.en.know.find(k => k.startsWith('Nunavut')) || '';
+ok(/registered nurse 24 hours a day, seven days a week/.test(pei) && /TTY 7‑1‑1/.test(pei), 'Canada 811 card: PEI 8-1-1 — registered nurse 24/7, TTY 7-1-1 (Health PEI Find Health Care)');
+ok(/no 811 nurse line/.test(nu) && /community health centres/i.test(nu) && !/\d{3}/.test(nu.replace(/811/g, '')) && /冇列出 811/.test(ca.zh.know.find(k => k.startsWith('努納武特')) || ''), 'Canada 811 card: Nunavut — no 811 line listed, contact the community health centre, no invented number');
 const mb = ca.en.know.find(k => k.startsWith('Manitoba')) || '';
 ok(/not 811/.test(mb) && /204‑788‑8200/.test(mb) && /1‑888‑315‑9257/.test(mb), 'Canada 811 card: Manitoba is Health Links–Info Santé, not 811 (as the province lists it)');
 ok(/registered nurse day or night/.test(caEn) && /TTY 7‑1‑1\) or chat online/.test(caEn), 'Canada 811 card: Ontario Health811 — registered nurse day or night, TTY 7-1-1, online chat');
@@ -158,16 +161,24 @@ ok(![ca.en, ca.zh].some(t => t.know.concat(t.gist).some(k => /\d-\d{3}-\d{3}-\d{
 [['https://health811.ontario.ca/x', 'https://ontario.ca.example/x'], ['https://www.saskatchewan.ca/x', 'https://notsaskatchewan.ca/x'], ['https://www.gov.mb.ca/health/', 'https://gov.mb.ca.evil.example/x'],
  ['https://www.gnb.ca/en/x', 'https://evilgnb.ca/x'], ['https://www.gov.nl.ca/hcs/', 'https://fakegov.nl.ca/x'], ['https://yukon.ca/en/811', 'https://yukon.ca-help.example/x'], ['https://www.hss.gov.nt.ca/en/x', 'https://hssgov.nt.ca/x'],
  ['https://www.hkfsd.gov.hk/eng/', 'https://hkfsd.gov.hk.example/x'], ['https://www.healthlinkbc.ca/x', 'https://healthlinkbc.ca.evil.example/x'], ['https://www.albertahealthservices.ca/x', 'https://albertahealthservices.ca-help.example/x'],
- ['https://www.quebec.ca/en/x', 'https://notquebec.ca/x'], ['https://811.novascotia.ca/', 'https://novascotia.ca.example/x']].forEach(([good, bad]) =>
+ ['https://www.quebec.ca/en/x', 'https://notquebec.ca/x'], ['https://811.novascotia.ca/', 'https://novascotia.ca.example/x'],
+ ['https://www2.gov.bc.ca/gov/x', 'https://fakegov.bc.ca/x'], ['https://myhealth.alberta.ca/account', 'https://notalberta.ca/x'], ['https://www.alberta.ca/x', 'https://alberta.ca.evil.example/x'],
+ ['https://www.princeedwardisland.ca/en/x', 'https://princeedwardisland.ca-help.example/x'], ['https://www.gov.nu.ca/en/x', 'https://evilgov.nu.ca/x']].forEach(([good, bad]) =>
   ok(C.isAuthority(good) && !C.isAuthority(bad), 'Canada / step 6 host ' + new URL(good).hostname + ' counts as a source authority; look-alike ' + new URL(bad).hostname + ' does not'));
 // step 7: Canada's referral / waitlist layer — finding a family doctor through each province's central registry (decision 3's second half)
 const fd = C.CARDS.find(c => c.id === 'ca-family-doctor') || { hall: '', sources: [], checked: '', en: { gist: '', know: [], flags: [], ask: [] }, zh: { gist: '', know: [], flags: [], ask: [] } };
 const fdEn = fd.en.gist + ' ' + fd.en.know.join(' '), fdZh = fd.zh.gist + ' ' + fd.zh.know.join(' ');
 ok(fd.hall === 'lao' && fd.checked === '2026-12-10', 'family doctor card: sits in 老 (for yourself or a parent), carries the re-check date');
-const FD_JUR = [['British Columbia', '卑詩省', 'healthlinkbc.ca'], ['Ontario', '安大略省', 'ontario.ca'], ['Quebec', '魁北克', 'quebec.ca'], ['Nova Scotia', '新斯科舍省', 'novascotia.ca'], ['Manitoba', '緬尼托巴省', 'gov.mb.ca']];
+const FD_JUR = [['British Columbia', '卑詩省', 'healthlinkbc.ca'], ['Ontario', '安大略省', 'ontario.ca'], ['Quebec', '魁北克', 'quebec.ca'], ['Nova Scotia', '新斯科舍省', 'novascotia.ca'], ['Manitoba', '緬尼托巴省', 'gov.mb.ca'],
+  // step 8: Alberta from Alberta Health Services' own page (not the PCN-run site), PEI from Health PEI's Find Health Care page
+  ['Alberta', '亞省', 'albertahealthservices.ca'], ['Prince Edward Island', '愛德華王子島', 'princeedwardisland.ca']];
 ok(fd.sources.length === FD_JUR.length && FD_JUR.every(j => fd.sources.filter(s => onHost(s.url, j[2])).length === 1), 'family doctor card: each province sourced to its own official page, one each');
 FD_JUR.forEach((j, i) => ok(fd.en.know[i] && fd.en.know[i].startsWith(j[0] + ' — ') && fd.zh.know[i] && fd.zh.know[i].startsWith(j[1] + '——'), 'family doctor card: ' + j[0] + ' has its own line (EN + 繁中)'));
-ok(!/Alberta|Saskatchewan|Prince Edward|Nunavut\b|Yukon|Northwest/.test(fdEn) && !/亞省|努納武特/.test(fdZh), 'family doctor card: names no province whose official registry page was not read (Alberta’s finder is PCN-run)');
+ok(!/Saskatchewan|Nunavut\b|Yukon|Northwest|New Brunswick|Newfoundland/.test(fdEn) && !/努納武特|薩斯喀徹溫|育空|西北地區/.test(fdZh), 'family doctor card: names no province whose official registry page was not read');
+ok(fd.sources.every(s => !/albertafindaprovider|albertafindadoctor/.test(s.url)), 'family doctor card: Alberta sourced to Alberta Health Services, never the finder site itself');
+const fdAb = fd.en.know.find(k => k.startsWith('Alberta')) || '', fdPei = fd.en.know.find(k => k.startsWith('Prince Edward Island')) || '';
+ok(/not a waiting list but a search/.test(fdAb) && /share your information/.test(fdAb) && /Health Link 811/.test(fdAb) && /唔係輪候名單/.test(fd.zh.know.join(' ')), 'family doctor card: Alberta is a search, not a waiting list (said in EN + 繁中)');
+ok(/Provincial Patient Registry/.test(fdPei) && /Maple/.test(fdPei) && /Provincial Patient Registry/.test(fd.zh.know.join(' ')), 'family doctor card: PEI Provincial Patient Registry, Maple while waiting');
 ok(/911/.test(fd.en.flags.join(' ')) && /911/.test(fd.zh.flags.join(' ')) && /do not wait for a family doctor/.test(fd.en.flags[0]) && /唔好等家庭醫生/.test(fd.zh.flags[0]), 'family doctor card: an emergency is 911, never a wait for the list (EN + 繁中)');
 ok(/not care/.test(fd.en.gist) && /唔等於有人睇/.test(fd.zh.gist), 'family doctor card: being on the list is not care');
 ok(/Personal Health Number/.test(fdEn) && /under five minutes/.test(fdEn) && /original date/.test(fdEn) && /PHN/.test(fdZh) && /原本登記日期/.test(fdZh), 'family doctor card: BC Health Connect Registry (PHN, <5 min, clinic waitlists keep their date)');
@@ -176,6 +187,26 @@ ok(/GAMF/.test(fdEn) && /15 April 2024/.test(fdEn) && /2024 年 4 月 15 日/.te
 ok(/Monday to Friday, 10 am to 6 pm/.test(fdEn) && /no Nova Scotia health card/.test(fdEn) && /refer you to a specialist/.test(fdEn) && /轉介專科/.test(fdZh), 'family doctor card: Nova Scotia NFPR (811 Mon–Fri 10–6, VirtualCareNS can refer to a specialist)');
 ok(/1‑866‑690‑8260/.test(fdEn) && /1‑866‑690‑8260/.test(fdZh), 'family doctor card: Manitoba Family Doctor Finder number (non-breaking hyphens)');
 ok(/refer me to a specialist/.test(fd.en.ask.join(' ')) && /轉介專科/.test(fd.zh.ask.join(' ')), 'family doctor card: asks who refers to a specialist without a family doctor (the referral layer)');
+// step 8: Canada's records layer — how a person sees their own test results and records, one line per province, each from its own official page
+const rc = C.CARDS.find(c => c.id === 'ca-health-records') || { hall: '', sources: [], checked: '', en: { gist: '', know: [], flags: [], ask: [] }, zh: { gist: '', know: [], flags: [], ask: [] } };
+const rcEn = rc.en.gist + ' ' + rc.en.know.join(' '), rcZh = rc.zh.gist + ' ' + rc.zh.know.join(' ');
+ok(rc.hall === 'bing' && rc.checked === '2026-12-10', 'records card: sits in 病, carries the re-check date');
+const RC_JUR = [['British Columbia', '卑詩省', 'gov.bc.ca'], ['Alberta', '亞省', 'alberta.ca'], ['Quebec', '魁北克', 'quebec.ca'], ['Ontario', '安大略省', 'ontario.ca'], ['Nova Scotia', '新斯科舍省', 'novascotia.ca'],
+  ['Saskatchewan', '薩斯喀徹溫省', 'saskatchewan.ca'], ['New Brunswick', '紐賓士域省', 'gnb.ca'], ['Newfoundland and Labrador', '紐芬蘭與拉布拉多省', 'gov.nl.ca']];
+ok(RC_JUR.every(j => rc.sources.some(s => onHost(s.url, j[2]))) && rc.sources.every(s => RC_JUR.some(j => onHost(s.url, j[2]))), 'records card: every province sourced to its own official host, and no other source');
+RC_JUR.forEach((j, i) => ok(rc.en.know[i] && rc.en.know[i].startsWith(j[0] + ' — ') && rc.zh.know[i] && rc.zh.know[i].startsWith(j[1] + '——'), 'records card: ' + j[0] + ' has its own line (EN + 繁中)'));
+const rcLast = rc.en.know[RC_JUR.length] || '', rcLastZh = rc.zh.know[RC_JUR.length] || '';
+ok(rc.en.know.length === RC_JUR.length + 1 && rcLast.startsWith('Manitoba, Prince Edward Island, Yukon, the Northwest Territories and Nunavut: we did not find an official page') && rcLastZh.startsWith('緬尼托巴省、愛德華王子島、育空、西北地區同努納武特：') && /did not find an official page/.test(rcLast) && !/\d{3}/.test(rcLast) && /搵唔到/.test(rcLastZh), 'records card: unchecked jurisdictions named only as not listed, with no number or service claim');
+ok(!/Manitoba|Prince Edward|Yukon|Northwest|Nunavut\b/.test(rc.en.title + rc.en.gist + rc.en.know.slice(0, RC_JUR.length).join(' ')), 'records card: no claim about a jurisdiction whose page was not read');
+ok(/not a diagnosis/.test(rc.en.gist) && /唔等於診斷/.test(rc.zh.gist) && /ranges differ between labs/.test(rc.en.gist), 'records card: out of range is not a diagnosis; ranges differ between labs');
+ok(/911/.test(rc.en.flags[0]) && /do not wait for a result/.test(rc.en.flags[0]) && /911/.test(rc.zh.flags[0]) && /唔好等結果/.test(rc.zh.flags[0]), 'records card: an emergency is 911, never a wait for a result (EN + 繁中)');
+ok(/back to 2020/.test(rcEn) && /2 to 3 days/.test(rcEn) && /September 2023/.test(rcEn) && /2020/.test(rcZh), 'records card: BC Health Gateway (labs back to 2020, 2–3 days, imaging since Sept 2023)');
+ok(/My Personal Records/.test(rcEn) && /Alberta\.ca Account/.test(rcEn) && /MyChart/.test(rcEn), 'records card: Alberta MyHealth Alberta Account (My Personal Records, MyChart, Alberta.ca Account)');
+ok(/14 or over/.test(rcEn) && /1 December 2026/.test(rcEn) && /without delay/.test(rcEn) && /after 7 days/.test(rcEn) && /2026 年 12 月 1 日/.test(rcZh), 'records card: Québec Health Booklet (14+, labs without delay since 1 Dec 2026, pathology / imaging 7 days)');
+ok(/OLIS/.test(rcEn) && /does not describe a portal for patients/.test(rcEn) && /1‑800‑291‑1405/.test(rcEn), 'records card: Ontario — OLIS is for providers; no patient portal claimed; ServiceOntario consent line');
+ok(/25 June 2026/.test(rcEn) && /within 24 hours/.test(rcEn) && /14 days after/.test(rcEn) && /24 小時/.test(rcZh), 'records card: Nova Scotia YourHealthNS (24 h labs since 25 June 2026, imaging 14 days)');
+ok(/MySaskHealthRecord/.test(rcEn) && /MyHealthNB/.test(rcEn) && /registration code|get a code/.test(rcEn) && /MyGovNL/.test(rcEn) && /16 and over/.test(rcEn), 'records card: Saskatchewan, New Brunswick (registration code), NL (MyGovNL, 16+)');
+ok(![rc.en, rc.zh].some(t => t.know.concat(t.gist).some(k => /\d-\d{3}-\d{3}-\d{4}|\d{3}-\d{3}-\d{4}/.test(k))), 'records card: phone numbers use non-breaking hyphens (no split at 375px)');
 ok(C.isAuthority('https://www.chp.gov.hk/en/static/24008.html') &&!C.isAuthority('https://chp.gov.hk.example/x') && !C.isAuthority('https://evilchp.gov.hk/x'), 'Centre for Health Protection host counts as a source authority; look-alikes do not');
 
 // --- clinician review record (step 3 decision: named volunteer doctor, MCHK reg. no., date, version read) ---
@@ -238,9 +269,10 @@ ok(/Step 3 \(2026-12-10\)/.test(I.en.statusBody) && /第 3 步（2026-12-10）/.
 ok(/adult children caring for an aging parent/.test(I.en.statusBody) && /Hong Kong’s health system comes before Canada’s/.test(I.en.statusBody) && /named volunteer doctor/.test(I.en.statusBody) && /opt-in, end-to-end encrypted/.test(I.en.statusBody), 'STATUS records the four grilling decisions (EN)');
 ok(/照顧年老父母/.test(I.zh.statusBody) && /先做香港/.test(I.zh.statusBody) && /具名義務醫生/.test(I.zh.statusBody) && /端對端加密/.test(I.zh.statusBody), 'STATUS records the four grilling decisions (繁中)');
 ok(/first clinician review is next/.test(I.en.status) && /下一步係第一次臨床覆核/.test(I.zh.status), 'STATUS names the first clinician review next');
-ok(/Step 7 done/.test(I.en.status) && /第 7 步完成/.test(I.zh.status) && /Step 4 stays open/.test(I.en.status) && /第 4 步仍然進行中/.test(I.zh.status), 'STATUS pill: step 7 done, step 4 still open');
+ok(/Step 8 done/.test(I.en.status) && /第 8 步完成/.test(I.zh.status) && /Step 4 stays open/.test(I.en.status) && /第 4 步仍然進行中/.test(I.zh.status), 'STATUS pill: step 8 done, step 4 still open');
+ok(new RegExp('— ' + PACK + ' sourced cards').test(I.en.status) && new RegExp('— ' + PACK + ' 張有來源嘅卡').test(I.zh.status), 'STATUS pill card count matches the pack (' + PACK + ')');
 ok(/Step 5 \(2026-12-10\)/.test(I.en.statusBody) && /第 5 步（2026-12-10）/.test(I.zh.statusBody) && ['Maternal and Child Health Centres', 'A&E triage'].every(x => I.en.statusBody.includes(x)) && ['母嬰健康院', '急症室分流'].every(x => I.zh.statusBody.includes(x)), 'STATUS body records step 5 and names its two cards');
-ok(/steps 1, 2, 3, 5, 6 and 7 are done; step 4 is under way/.test(I.en.statusBody) && /第 1、2、3、5、6 同 7 步已完成；第 4 步進行中/.test(I.zh.statusBody), 'STATUS body: which steps are done, step 4 not');
+ok(/steps 1, 2, 3, 5, 6, 7 and 8 are done; step 4 is under way/.test(I.en.statusBody) && /第 1、2、3、5、6、7 同 8 步已完成；第 4 步進行中/.test(I.zh.statusBody), 'STATUS body: which steps are done, step 4 not');
 ok(/Step 4 \(under way, 2026-12-10\)/.test(I.en.statusBody) && /第 4 步（進行中，2026-12-10）/.test(I.zh.statusBody), 'STATUS body records step 4 as under way, not done');
 ok(['Family Medicine Clinics', 'Elderly Health Care Vouchers', 'palliative care'].every(s => I.en.statusBody.includes(s)) && ['家庭醫學診所', '長者醫療券', '紓緩治療'].every(s => I.zh.statusBody.includes(s)), 'STATUS body names the three caregiver cards');
 ok(/under way/.test(I.en.road[3]) && /進行中/.test(I.zh.road[3]), 'ROADMAP marks step 4 under way');
@@ -249,13 +281,15 @@ ok(!/No content cards are published yet/.test(page) && !/暫時未有內容卡�
 ok(/done 2026-12-06/.test(I.en.road[0]) && /完成/.test(I.zh.road[0]), 'ROADMAP marks step 1 done');
 ok(/done 2026-12-07/.test(I.en.road[1]) && /2026-12-07 完成/.test(I.zh.road[1]), 'ROADMAP marks step 2 done');
 ok(/done 2026-12-10/.test(I.en.road[2]) && /2026-12-10 完成/.test(I.zh.road[2]), 'ROADMAP marks step 3 done');
-ok(I.en.road.length === 7 && I.zh.road.length === 7 && /Clinician review/.test(I.en.road[3]) && !/done|完成/.test(I.en.road[3] + I.zh.road[3]), 'ROADMAP names step 4 (clinician review) and does not claim it');
+ok(I.en.road.length === 8 && I.zh.road.length === 8 && /Clinician review/.test(I.en.road[3]) && !/done|完成/.test(I.en.road[3] + I.zh.road[3]), 'ROADMAP names step 4 (clinician review) and does not claim it');
 ok(/Hong Kong first/.test(I.en.road[4]) && /new parents/.test(I.en.road[4]) && /3am/.test(I.en.road[4]) && /done 2026-12-10/.test(I.en.road[4]) && /先做香港/.test(I.zh.road[4]) && /新手父母/.test(I.zh.road[4]) && /2026-12-10 完成/.test(I.zh.road[4]), 'ROADMAP step 5 (next audiences, HK first) EN + 繁中, done');
 ok(/Canada/.test(I.en.road[5]) && /811/.test(I.en.road[5]) && /vaccine/.test(I.en.road[5]) && /A&E/.test(I.en.road[5]) && /done 2026-12-10/.test(I.en.road[5]) && /加拿大/.test(I.zh.road[5]) && /811/.test(I.zh.road[5]) && /疫苗/.test(I.zh.road[5]) && /急症室/.test(I.zh.road[5]) && /2026-12-10 完成/.test(I.zh.road[5]), 'ROADMAP step 6 (deeper packs, then Canada) EN + 繁中, done');
 ok(/Step 6 \(2026-12-10\)/.test(I.en.statusBody) && /第 6 步（2026-12-10）/.test(I.zh.statusBody) && ['Childhood Immunisation Programme', 'antenatal', 'before A&E', '811'].every(x => I.en.statusBody.includes(x)) && ['兒童免疫接種計劃', '產前', '去急症室之前', '811'].every(x => I.zh.statusBody.includes(x)), 'STATUS body records step 6 and names its four cards');
 ok(/Canada/.test(I.en.road[6]) && /Ontario/.test(I.en.road[6]) && /family doctor/.test(I.en.road[6]) && /own official page/.test(I.en.road[6]) && /done 2026-12-10/.test(I.en.road[6]) && /加拿大/.test(I.zh.road[6]) && /安大略省/.test(I.zh.road[6]) && /家庭醫生/.test(I.zh.road[6]) && /2026-12-10 完成/.test(I.zh.road[6]), 'ROADMAP step 7 (Canada beyond four provinces, family doctor) EN + 繁中, done');
 ok(/Step 7 \(2026-12-10\)/.test(I.en.statusBody) && /第 7 步（2026-12-10）/.test(I.zh.statusBody) && ['Ontario', 'Saskatchewan', 'New Brunswick', 'Newfoundland and Labrador', 'Yukon', 'Northwest Territories', 'Manitoba', 'family doctor'].every(x => I.en.statusBody.includes(x)) && ['安大略省', '薩斯喀徹溫省', '紐賓士域省', '紐芬蘭與拉布拉多省', '育空', '西北地區', '緬尼托巴省', '家庭醫生'].every(x => I.zh.statusBody.includes(x)), 'STATUS body records step 7, the jurisdictions added and the family-doctor card');
-ok(/Prince Edward Island and Nunavut are not listed/.test(I.en.statusBody) && /愛德華王子島同努納武特冇列出/.test(I.zh.statusBody), 'STATUS body keeps the honest gap: PEI and Nunavut not checked');
+ok(/Prince Edward Island and Nunavut are not listed/.test(I.en.statusBody) && /愛德華王子島同努納武特冇列出/.test(I.zh.statusBody), 'STATUS body keeps step 7’s record: PEI and Nunavut were not checked then');
+ok(/Canada’s records layer/.test(I.en.road[7]) && /own official page/.test(I.en.road[7]) && /Prince Edward Island and Nunavut/.test(I.en.road[7]) && /done 2026-12-10/.test(I.en.road[7]) && /加拿大紀錄層/.test(I.zh.road[7]) && /愛德華王子島同努納武特/.test(I.zh.road[7]) && /2026-12-10 完成/.test(I.zh.road[7]), 'ROADMAP step 8 (records layer, provinces still unread) EN + 繁中, done');
+ok(/Step 8 \(2026-12-10\)/.test(I.en.statusBody) && /第 8 步（2026-12-10）/.test(I.zh.statusBody) && ['Health Gateway', 'MyHealth Alberta Account', 'Québec Health Booklet', 'YourHealthNS', 'MySaskHealthRecord', 'MyHealthNB', 'Prince Edward Island', 'Nunavut', 'Find a Primary Care Provider', 'not a waiting list'].every(x => I.en.statusBody.includes(x)) && ['Health Gateway', '愛德華王子島', '努納武特', '唔係輪候名單', '紀錄'].every(x => I.zh.statusBody.includes(x)), 'STATUS body records step 8: the records card, PEI, Nunavut, Alberta');
 ok(/no official 24-hour nurse line/.test(I.en.statusBody) && /冇官方 24 小時護士熱線/.test(I.zh.statusBody), 'STATUS body keeps the honest gap: no official HK 24-hour nurse line');
 ok(/property="og:image" content="https:\/\/openhealth\.dawnstudio\.app\/og\.png"/.test(page) && fs.existsSync(path.join(__dirname, 'og.png')), 'media card (og.png) linked and present');
 ok(/rel="canonical"/.test(page), 'canonical link present');

@@ -27,9 +27,12 @@
   // Step 7: the other provinces' and territories' own official pages — ontario.ca (Government of Ontario, incl. health811.ontario.ca),
   // saskatchewan.ca, gov.mb.ca (Manitoba), gnb.ca (New Brunswick), gov.nl.ca (Newfoundland and Labrador), yukon.ca,
   // gov.nt.ca (Northwest Territories, incl. hss.gov.nt.ca). Each was read in a real browser on 2026-12-10.
+  // Step 8 (records layer, PEI, Nunavut): gov.bc.ca (Government of British Columbia, Health Gateway), alberta.ca (Government of
+  // Alberta, incl. myhealth.alberta.ca), princeedwardisland.ca (Government of PEI / Health PEI), gov.nu.ca (Government of Nunavut).
   var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk', 'chp.gov.hk',
     'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca',
-    'ontario.ca', 'saskatchewan.ca', 'gov.mb.ca', 'gnb.ca', 'gov.nl.ca', 'yukon.ca', 'gov.nt.ca'];
+    'ontario.ca', 'saskatchewan.ca', 'gov.mb.ca', 'gnb.ca', 'gov.nl.ca', 'yukon.ca', 'gov.nt.ca',
+    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -587,6 +590,8 @@
       // step 6, decision 3's second half — Canada's system layer (2026-12-10): provincial 811 nurse lines, re-checked against each province's live official page.
       // step 7 (2026-12-10): Ontario, Saskatchewan, Manitoba, New Brunswick, Newfoundland and Labrador, Yukon and the NWT added, each read in a real
       // browser from its own official page. PEI (its site served a bot wall) and Nunavut (no official 811 page found) are not named.
+      // step 8 (2026-12-10): PEI's Find Health Care page loaded in a plain browser that day (no workaround), so PEI 8-1-1 is added;
+      // Nunavut is named from its own Department of Health page, which lists community health centres and no 811 line.
       id: 'ca-811-nurse-line', hall: 'bing', checked: '2026-12-10',
       sources: [
         { name: 'HealthLink BC (BC Ministry of Health) — 8-1-1 services', url: 'https://www.healthlinkbc.ca/find-care/healthlink-bc-8-1-1-services' },
@@ -599,7 +604,9 @@
         { name: 'Government of New Brunswick — Tele-Care 811', url: 'https://www.gnb.ca/en/topic/health-wellness/access-health-care/tele-care-811.html' },
         { name: 'Government of Newfoundland and Labrador — Help Lines (HealthLine 811)', url: 'https://www.gov.nl.ca/hcs/findhealthservices/helplines/' },
         { name: 'Government of Yukon — Access 24-hour health advice: 811', url: 'https://yukon.ca/en/811' },
-        { name: 'NWT Health and Social Services — 811', url: 'https://www.hss.gov.nt.ca/en/services/811' }
+        { name: 'NWT Health and Social Services — 811', url: 'https://www.hss.gov.nt.ca/en/services/811' },
+        { name: 'Government of Prince Edward Island (Health PEI) — Find Health Care', url: 'https://www.princeedwardisland.ca/en/information/health-pei/find-health-care' },
+        { name: 'Government of Nunavut, Department of Health — Health Care Service Delivery', url: 'https://www.gov.nu.ca/en/department-health/health-care-service-delivery' }
       ],
       en: {
         title: 'Canada at night: call 811 to talk to a nurse before the emergency department',
@@ -616,7 +623,8 @@
           'Newfoundland and Labrador — HealthLine 811: nurses 24/7 who listen, support you and connect you to health services in your area; also 1‑888‑709‑2929 (Government of Newfoundland and Labrador).',
           'Yukon — HealthLine 811: registered nurses any time of day, any day of the week, and an after-hours pharmacist from 5 pm to 9 am. There is no toll-free line, so airtime and long-distance charges may apply (Government of Yukon).',
           'Northwest Territories — 811: registered nurses 24/7 in every NWT community; English, with interpreters for French, NWT Indigenous languages and over 200 others; also 1‑844‑259‑1793 (NWT Health and Social Services).',
-          'Prince Edward Island and Nunavut: we could not read an official page for them on the day we checked, so they are not listed here. Check your own territorial or provincial health page.'
+          'Prince Edward Island — 8‑1‑1: a registered nurse 24 hours a day, seven days a week, if you are unsure what to do about a health issue or need health information; TTY 7‑1‑1 (Government of Prince Edward Island).',
+          'Nunavut — the territory’s health pages list no 811 nurse line. Community health centres in each community give primary care and emergency treatment, so contact the health centre in your community (Government of Nunavut).'
         ],
         flags: [
           'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, a fit, or someone you cannot wake — call 911 now, not 811',
@@ -639,7 +647,8 @@
           '紐芬蘭與拉布拉多省——HealthLine 811：護士 24/7 聆聽、支援你，再幫你連繫你嗰區嘅醫療服務；亦可以打 1‑888‑709‑2929（紐芬蘭與拉布拉多省政府）。',
           '育空——HealthLine 811：註冊護士每日任何時間都接聽，下午 5 點到朝早 9 點有夜間藥劑師。冇免費直線，可能要付通話同長途費（育空政府）。',
           '西北地區——811：西北地區每個社區都有註冊護士 24/7 接聽；英文服務，另有法文、西北地區原住民語言同超過 200 種其他語言傳譯；亦可以打 1‑844‑259‑1793（西北地區衞生及社會服務部）。',
-          '愛德華王子島同努納武特：我哋核對嗰日讀唔到佢哋嘅官方網頁，所以呢度冇列出。請睇你所屬省或地區嘅官方衞生網頁。'
+          '愛德華王子島——8‑1‑1：唔知點處理健康問題，或者想問健康資訊，註冊護士一星期 7 日、每日 24 小時接聽；TTY 7‑1‑1（愛德華王子島政府）。',
+          '努納武特——地區政府嘅衞生網頁冇列出 811 護士熱線。每個社區都有社區健康中心，提供基層醫療同緊急治療，請聯絡你社區嘅健康中心（努納武特政府）。'
         ],
         flags: [
           '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清、抽筋，或者叫唔醒——即刻打 911，唔係 811',
@@ -652,13 +661,17 @@
       // step 7 (2026-12-10), Canada's referral / waitlist layer (decision 3's second half): finding a family doctor through each province's
       // central registry, read that day from each province's own official page. Alberta's finder (albertafindaprovider.ca) is run by the
       // Primary Care Networks, not a provincial government page, so Alberta is not named here.
+      // step 8 (2026-12-10): Alberta added from Alberta Health Services' own Find a Primary Care Provider page (Primary Care Alberta took
+      // the finder over in 2025) — a search, not a waiting list, and the card says so; PEI added from Health PEI's Find Health Care page.
       id: 'ca-family-doctor', hall: 'lao', checked: '2026-12-10',
       sources: [
         { name: 'HealthLink BC — Health Connect Registry', url: 'https://www.healthlinkbc.ca/find-care/health-connect-registry' },
         { name: 'Government of Ontario — Use Health Care Connect to find a family doctor or nurse practitioner', url: 'https://www.ontario.ca/page/health-care-connect-find-family-doctor-or-nurse-practitioner' },
         { name: 'Gouvernement du Québec — Registering with a family doctor or a specialized nurse practitioner in primary care', url: 'https://www.quebec.ca/en/health/finding-a-resource/registering-with-a-family-doctor' },
         { name: 'Government of Nova Scotia — Find a Family Physician or Other Primary Care Provider', url: 'https://novascotia.ca/dhw/physicians/' },
-        { name: 'Manitoba Health — Contacts (Family Doctor Finder)', url: 'https://www.gov.mb.ca/health/contact.html' }
+        { name: 'Manitoba Health — Contacts (Family Doctor Finder)', url: 'https://www.gov.mb.ca/health/contact.html' },
+        { name: 'Alberta Health Services — Find a Primary Care Provider', url: 'https://www.albertahealthservices.ca/findhealth/service.aspx?Id=1068125' },
+        { name: 'Government of Prince Edward Island (Health PEI) — Find Health Care', url: 'https://www.princeedwardisland.ca/en/information/health-pei/find-health-care' }
       ],
       en: {
         title: 'Canada: no family doctor? Join your province’s waiting list — for yourself or a parent',
@@ -668,7 +681,10 @@
           'Ontario — Health Care Connect: a Care Connector searches for a family doctor, nurse practitioner or primary care team taking new patients in your community, and people with urgent needs are matched first. Register online, or call 811 (TTY 7‑1‑1), 24/7; you need a valid Ontario health card. When you are matched, you get a referral letter (Government of Ontario).',
           'Quebec — Québec Family Doctor Finder (GAMF): a waiting list for a family doctor or a specialized nurse practitioner; keep your contact details and any change in your health up to date to keep your place. Since 15 April 2024, specialized nurse practitioners in SNP clinics can care for people on the list (Gouvernement du Québec).',
           'Nova Scotia — Need a Family Practice Registry: register online, or call 811 Monday to Friday, 10 am to 6 pm; you must call if you are new to Nova Scotia and have no Nova Scotia health card. While you wait, VirtualCareNS can prescribe, order tests and refer you to a specialist (Government of Nova Scotia).',
-          'Manitoba — Family Doctor Finder: register online, or call 1‑866‑690‑8260 (Manitoba Health). Other provinces and territories: check your own health ministry’s page.'
+          'Manitoba — Family Doctor Finder: register online, or call 1‑866‑690‑8260 (Manitoba Health).',
+          'Alberta — not a waiting list but a search: Find a Primary Care Provider shows which clinics, family doctors and nurse practitioners are taking patients in your area. If you need help, share your information and someone will contact you, or call Health Link 811 (Alberta Health Services).',
+          'Prince Edward Island — to get a family doctor or nurse practitioner, you must join a waiting list, the Provincial Patient Registry. While you are on it, you may be able to see a doctor online through Maple, Health PEI’s virtual care provider (Government of Prince Edward Island).',
+          'Other provinces and territories: check your own health ministry’s page.'
         ],
         flags: [
           'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, or someone you cannot wake — call 911 now; do not wait for a family doctor',
@@ -684,13 +700,74 @@
           '安大略省——Health Care Connect：Care Connector 會幫你喺你嘅社區搵接收新病人嘅家庭醫生、執業護士或者基層醫療團隊；有緊急需要嘅人先配對。可以網上登記，或者 24/7 打 811（TTY 7‑1‑1）；要有有效嘅安省健康卡。配對到之後，你會收到轉介信（安省政府）。',
           '魁北克——Québec Family Doctor Finder（GAMF）：輪候家庭醫生或者專科執業護士嘅名單；要保持聯絡資料同健康變化係最新，先保得住位。2024 年 4 月 15 日起，SNP 診所嘅專科執業護士可以照顧名單上嘅人（魁北克政府）。',
           '新斯科舍省——Need a Family Practice Registry：網上登記，或者星期一至五朝早 10 點至下晝 6 點打 811；新搬嚟、未有新斯科舍省健康卡嘅人一定要打電話登記。等候期間，VirtualCareNS 可以開藥、安排檢查同轉介專科（新斯科舍省政府）。',
-          '緬尼托巴省——Family Doctor Finder：網上登記，或者打 1‑866‑690‑8260（緬省衞生廳）。其他省份同地區：睇你所屬衞生廳嘅官方網頁。'
+          '緬尼托巴省——Family Doctor Finder：網上登記，或者打 1‑866‑690‑8260（緬省衞生廳）。',
+          '亞省——唔係輪候名單，係搜尋工具：Find a Primary Care Provider 列出你嗰區邊間診所、邊位家庭醫生或者執業護士接收新病人。需要幫手可以留低資料等人聯絡你，或者打 Health Link 811（亞省衞生服務局）。',
+          '愛德華王子島——想要家庭醫生或者執業護士，一定要登記輪候名單 Provincial Patient Registry。登記咗之後，可能可以透過 Health PEI 嘅網上診症服務 Maple 喺網上睇醫生（愛德華王子島政府）。',
+          '其他省份同地區：睇你所屬衞生廳嘅官方網頁。'
         ],
         flags: [
           '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清，或者叫唔醒——即刻打 911，唔好等家庭醫生',
           '等配對期間有新徵狀或者轉差——打你所屬省份嘅護士熱線（大部分省份係 811），或者去 walk-in 或網上診所；唔好等名單'
         ],
         ask: ['未有家庭醫生期間，邊個可以幫我轉介專科？檢查結果邊個跟進？', '我（或者我父母）嘅健康情況，應該同登記處講啲咩，配對先啱我哋需要？']
+      }
+    },
+    {
+      // step 8 (2026-12-10), Canada's records layer (the third part of decision 3's "referral / waitlist / records"): how a person sees
+      // their own test results and records, one line per province, each read that day in a real browser from the province's own page.
+      // Ontario's page describes OLIS (for providers), not a patient portal, and the card says only that. Manitoba, PEI and the
+      // territories: no official page on seeing your own records was found, so they are named only as not listed.
+      id: 'ca-health-records', hall: 'bing', checked: '2026-12-10',
+      sources: [
+        { name: 'Government of British Columbia — Access your health records with Health Gateway', url: 'https://www2.gov.bc.ca/gov/content/health/managing-your-health/health-gateway' },
+        { name: 'Government of Alberta — MyHealth Alberta Account', url: 'https://myhealth.alberta.ca/account' },
+        { name: 'Gouvernement du Québec — Québec Health Booklet', url: 'https://www.quebec.ca/en/health/your-health-information/quebec-health-booklet' },
+        { name: 'Gouvernement du Québec — Carnet santé Québec : délais d’accès aux résultats revus (1 December 2026)', url: 'https://www.quebec.ca/nouvelles/actualites/details/carnet-sante-quebecnbsp-delais-dacces-aux-resultats-de-tests-de-laboratoires-revus' },
+        { name: 'Government of Ontario — Ontario Laboratories Information System (OLIS)', url: 'https://www.ontario.ca/page/ontario-laboratories-information-system-olis' },
+        { name: 'Government of Nova Scotia — Lab Results Now Available Sooner Through YourHealthNS (25 June 2026)', url: 'https://news.novascotia.ca/en/2026/06/25/lab-results-now-available-sooner-through-yourhealthns' },
+        { name: 'Government of Saskatchewan — MySaskHealthRecord Mobile App Now Available', url: 'https://www.saskatchewan.ca/government/news-and-media/2023/may/03/mysaskhealthrecord-mobile-app-now-available' },
+        { name: 'Government of New Brunswick — MyHealthNB', url: 'https://myhealth.gnb.ca/s/?language=en_US' },
+        { name: 'Government of Newfoundland and Labrador — Provincial Government Launches the Personal Health Record', url: 'https://www.gov.nl.ca/releases/2024/health/0117n03/' }
+      ],
+      en: {
+        title: 'Canada: see your own test results and health records online — province by province',
+        gist: 'Most provinces run an official online record where you can see your own lab results and other records once you prove who you are. A result marked out of range is not a diagnosis: ranges differ between labs, and the clinician who ordered the test is the one to explain it. A portal is not a way to get help: if you feel unwell, do not wait for a result to appear.',
+        know: [
+          'British Columbia — Health Gateway (healthgateway.gov.bc.ca, or the app): log in with the BC Services Card app or a BC Token. Lab results for tests done in B.C. go back to 2020; most appear about 2 to 3 days after the test, and pathology such as a tissue biopsy within a few weeks, so your provider can review them first. Imaging reports from health authority facilities since September 2023 appear about 10 to 14 days after; medications, immunizations and visits are there too (Government of British Columbia).',
+          'Alberta — MyHealth Alberta Account, signed in with your Alberta.ca Account: My Personal Records shows immunizations, medications and lab results; MyChart shows records and upcoming appointments at facilities using Connect Care. A parent or guardian can request access to a child’s record (Government of Alberta).',
+          'Quebec — Québec Health Booklet (Carnet santé Québec): free, for people 14 or over with a health insurance card; children under 14 are in their parents’ record. It shows lab results, imaging reports, pharmacy medications and which health workers have consulted your information, and you can give someone you trust access. Since 1 December 2026, lab results show without delay; pathology, cytology and imaging after 7 days (Gouvernement du Québec).',
+          'Ontario — the province’s page describes OLIS, which lets your health care providers see your lab results from hospitals and community labs; it does not describe a portal for patients, so ask the hospital or lab that did your test how to see your own results. You can withdraw consent for providers who did not order a test to see it through OLIS: ServiceOntario 1‑800‑291‑1405 (Government of Ontario).',
+          'Nova Scotia — YourHealthNS app: since 25 June 2026, some lab results, mainly blood and urine tests, appear within 24 hours of processing; imaging reports 14 days after they are verified (Government of Nova Scotia).',
+          'Saskatchewan — MySaskHealthRecord (website or app; register at eHealthsask.ca/MySaskHealthRecord): laboratory test results, medical imaging reports, immunization, prescription and clinical visit history (Government of Saskatchewan).',
+          'New Brunswick — MyHealthNB: lab results, medications, immunization records and imaging reports. To register, get a code at any Service New Brunswick centre, or at your next blood test or imaging appointment at a Horizon or Vitalité facility (Government of New Brunswick).',
+          'Newfoundland and Labrador — the personal health record, launched in 2024 through MyGovNL for people 16 and over: laboratory results, dispensed medications, radiology reports and allergies; you can allow family members access (Government of Newfoundland and Labrador).',
+          'Manitoba, Prince Edward Island, Yukon, the Northwest Territories and Nunavut: we did not find an official page on seeing your own records when we checked, so they are not listed here. Ask your clinic or your provincial or territorial health department.'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, or someone you cannot wake — call 911 now; do not wait for a result or a portal',
+          'You feel worse while you wait for a result, or a result worries you and you cannot reach the clinician — call your provincial nurse line (811 in most provinces) or go to a clinic'
+        ],
+        ask: ['Which of my results are out of range, and what do they mean for me?', 'Who will contact me if a result needs action, and how soon?', 'Can I see my parent’s record to help with their care, and how do we set that up?']
+      },
+      zh: {
+        title: '加拿大：網上睇自己嘅檢驗結果同健康紀錄——逐個省份講',
+        gist: '大部分省份都有官方網上紀錄，證明咗身份之後，可以睇自己嘅化驗結果同其他紀錄。結果標住「超出範圍」唔等於診斷：每間化驗所嘅範圍唔同，要由安排檢驗嘅醫護人員解釋。網上紀錄唔係求助途徑：覺得唔舒服，唔好等結果出咗先算。',
+        know: [
+          '卑詩省——Health Gateway（healthgateway.gov.bc.ca 或者 app）：用 BC Services Card app 或者 BC Token 登入。喺卑詩省做嘅化驗結果最早去到 2020 年；大部分喺檢驗後大約 2 至 3 日出，組織活檢等病理結果要幾個星期，等醫護人員先睇過。2023 年 9 月起喺衞生局設施做嘅影像報告，大約 10 至 14 日後出；亦有藥物、疫苗同求診紀錄（卑詩省政府）。',
+          '亞省——MyHealth Alberta Account，用 Alberta.ca Account 登入：My Personal Records 有疫苗、藥物同化驗結果；MyChart 有用 Connect Care 嘅設施嘅紀錄同預約。家長或者監護人可以申請睇子女嘅紀錄（亞省政府）。',
+          '魁北克——Québec Health Booklet（Carnet santé Québec）：免費，14 歲或以上、有健康保險卡嘅人可以用；14 歲以下嘅紀錄喺父母嘅帳戶入面。有化驗結果、影像報告、藥房藥物，同邊啲醫護人員睇過你嘅資料；亦可以授權你信任嘅人睇。2026 年 12 月 1 日起，化驗結果即時睇到；病理、細胞學同影像報告要等 7 日（魁北克政府）。',
+          '安大略省——省政府網頁講嘅係 OLIS，畀你嘅醫護人員睇到醫院同社區化驗所嘅化驗結果；網頁冇講病人用嘅網上平台，所以要問幫你做檢驗嘅醫院或者化驗所點樣睇自己嘅結果。你可以撤回同意，唔畀冇安排檢驗嘅醫護人員經 OLIS 睇：ServiceOntario 1‑800‑291‑1405（安省政府）。',
+          '新斯科舍省——YourHealthNS app：2026 年 6 月 25 日起，部分化驗結果（主要係驗血同驗尿）處理後 24 小時內出；影像報告核實後 14 日出（新斯科舍省政府）。',
+          '薩斯喀徹溫省——MySaskHealthRecord（網站或者 app；喺 eHealthsask.ca/MySaskHealthRecord 登記）：化驗結果、醫學影像報告、疫苗、處方同求診紀錄（薩省政府）。',
+          '紐賓士域省——MyHealthNB：化驗結果、藥物、疫苗紀錄同影像報告。登記要先攞登記碼：去任何一間 Service New Brunswick 中心，或者下次喺 Horizon 或 Vitalité 設施驗血、照影像嗰陣攞（紐賓士域省政府）。',
+          '紐芬蘭與拉布拉多省——個人健康紀錄，2024 年經 MyGovNL 推出，16 歲或以上可以用：化驗結果、已配藥物、放射報告同過敏紀錄；可以授權家人睇（紐芬蘭與拉布拉多省政府）。',
+          '緬尼托巴省、愛德華王子島、育空、西北地區同努納武特：我哋核對嗰陣搵唔到講點樣睇自己紀錄嘅官方網頁，所以呢度冇列出。請問你嘅診所，或者所屬省或地區嘅衞生部門。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清，或者叫唔醒——即刻打 911，唔好等結果或者網上紀錄',
+          '等結果期間轉差，或者結果令你擔心但聯絡唔到醫護人員——打你所屬省份嘅護士熱線（大部分省份係 811），或者去診所'
+        ],
+        ask: ['我邊啲結果超出範圍？對我嚟講代表咩？', '如果結果要跟進，邊個會聯絡我？幾快？', '我可唔可以睇父母嘅紀錄，幫手照顧佢？要點樣設定？']
       }
     },
     {
