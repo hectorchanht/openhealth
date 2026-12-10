@@ -24,8 +24,12 @@
   // hkfsd.gov.hk = the Fire Services Department (HK), which runs the 999 emergency ambulance; added step 6.
   // Canada's system layer (step 6): each province's own official 811 page — healthlinkbc.ca (BC Ministry of Health),
   // albertahealthservices.ca (Alberta Health Services), quebec.ca (Gouvernement du Québec), novascotia.ca (Government of Nova Scotia).
+  // Step 7: the other provinces' and territories' own official pages — ontario.ca (Government of Ontario, incl. health811.ontario.ca),
+  // saskatchewan.ca, gov.mb.ca (Manitoba), gnb.ca (New Brunswick), gov.nl.ca (Newfoundland and Labrador), yukon.ca,
+  // gov.nt.ca (Northwest Territories, incl. hss.gov.nt.ca). Each was read in a real browser on 2026-12-10.
   var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk', 'chp.gov.hk',
-    'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca'];
+    'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca',
+    'ontario.ca', 'saskatchewan.ca', 'gov.mb.ca', 'gnb.ca', 'gov.nl.ca', 'yukon.ca', 'gov.nt.ca'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -581,12 +585,21 @@
     },
     {
       // step 6, decision 3's second half — Canada's system layer (2026-12-10): provincial 811 nurse lines, re-checked against each province's live official page.
+      // step 7 (2026-12-10): Ontario, Saskatchewan, Manitoba, New Brunswick, Newfoundland and Labrador, Yukon and the NWT added, each read in a real
+      // browser from its own official page. PEI (its site served a bot wall) and Nunavut (no official 811 page found) are not named.
       id: 'ca-811-nurse-line', hall: 'bing', checked: '2026-12-10',
       sources: [
         { name: 'HealthLink BC (BC Ministry of Health) — 8-1-1 services', url: 'https://www.healthlinkbc.ca/find-care/healthlink-bc-8-1-1-services' },
         { name: 'Alberta Health Services — Health Link 811', url: 'https://www.albertahealthservices.ca/assets/healthinfo/link/phone/index.html' },
         { name: 'Gouvernement du Québec — Info-Santé 811', url: 'https://www.quebec.ca/en/health/finding-a-resource/info-sante-811' },
-        { name: 'Nova Scotia 811', url: 'https://811.novascotia.ca/' }
+        { name: 'Nova Scotia 811', url: 'https://811.novascotia.ca/' },
+        { name: 'Government of Ontario — Health811', url: 'https://health811.ontario.ca/static/guest/home' },
+        { name: 'Government of Saskatchewan — HealthLine 811', url: 'https://www.saskatchewan.ca/residents/health/accessing-health-care-services/healthline' },
+        { name: 'Manitoba Health — Contacts (Health Links–Info Santé)', url: 'https://www.gov.mb.ca/health/contact.html' },
+        { name: 'Government of New Brunswick — Tele-Care 811', url: 'https://www.gnb.ca/en/topic/health-wellness/access-health-care/tele-care-811.html' },
+        { name: 'Government of Newfoundland and Labrador — Help Lines (HealthLine 811)', url: 'https://www.gov.nl.ca/hcs/findhealthservices/helplines/' },
+        { name: 'Government of Yukon — Access 24-hour health advice: 811', url: 'https://yukon.ca/en/811' },
+        { name: 'NWT Health and Social Services — 811', url: 'https://www.hss.gov.nt.ca/en/services/811' }
       ],
       en: {
         title: 'Canada at night: call 811 to talk to a nurse before the emergency department',
@@ -595,7 +608,15 @@
           'British Columbia — HealthLink BC 8‑1‑1, part of the Ministry of Health: free, for everyone in B.C. Nurses answer 24 hours a day, 7 days a week; pharmacists from 5 pm to 9 am; translation in over 130 languages (HealthLink BC).',
           'Alberta — Health Link 811: advice from a registered nurse 24/7, who asks questions, assesses symptoms and decides the best care for you; support in more than 240 languages (Alberta Health Services).',
           'Quebec — Info-Santé 811 (option 1): free and confidential, a nurse 24 hours a day, 365 days a year; service in English on request. Not available in the Cree Territory of James Bay or Nunavik (Gouvernement du Québec).',
-          'Nova Scotia — 811: advice from a registered nurse, in over 125 languages including Cantonese; TTY 7‑1‑1 for people who are hearing impaired (Nova Scotia 811). Other provinces: check your provincial health ministry’s own page.'
+          'Nova Scotia — 811: advice from a registered nurse, in over 125 languages including Cantonese; TTY 7‑1‑1 for people who are hearing impaired (Nova Scotia 811).',
+          'Ontario — Health811: a registered nurse day or night, free, secure and confidential; call 811 (TTY 7‑1‑1) or chat online (Government of Ontario).',
+          'Saskatchewan — HealthLine 811: free and confidential, open 24/7, with registered nurses, registered psychiatric nurses and registered social workers; translation in over 100 languages. If 811 does not connect, call 1‑877‑800‑0002 (Government of Saskatchewan).',
+          'Manitoba — the province lists Health Links–Info Santé, not 811, for non-emergency questions: 204‑788‑8200 in Winnipeg, or toll-free 1‑888‑315‑9257 (Manitoba Health).',
+          'New Brunswick — Tele-Care 811: free, bilingual and confidential, day or night; every caller can speak to a registered nurse, and the call usually takes about 10 minutes. You do not need a Medicare card to call (Government of New Brunswick).',
+          'Newfoundland and Labrador — HealthLine 811: nurses 24/7 who listen, support you and connect you to health services in your area; also 1‑888‑709‑2929 (Government of Newfoundland and Labrador).',
+          'Yukon — HealthLine 811: registered nurses any time of day, any day of the week, and an after-hours pharmacist from 5 pm to 9 am. There is no toll-free line, so airtime and long-distance charges may apply (Government of Yukon).',
+          'Northwest Territories — 811: registered nurses 24/7 in every NWT community; English, with interpreters for French, NWT Indigenous languages and over 200 others; also 1‑844‑259‑1793 (NWT Health and Social Services).',
+          'Prince Edward Island and Nunavut: we could not read an official page for them on the day we checked, so they are not listed here. Check your own territorial or provincial health page.'
         ],
         flags: [
           'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, a fit, or someone you cannot wake — call 911 now, not 811',
@@ -610,13 +631,66 @@
           '卑詩省——HealthLink BC 8-1-1，屬省衞生廳：免費，卑詩省所有人都可以打。護士一星期 7 日、每日 24 小時接聽；藥劑師由下午 5 點到朝早 9 點；有超過 130 種語言傳譯（HealthLink BC）。',
           '亞省——Health Link 811：註冊護士 24/7 提供意見，會問問題、評估徵狀，決定你最適合嘅照顧；支援超過 240 種語言（亞省衞生服務局）。',
           '魁北克——Info-Santé 811（選項 1）：免費、保密，護士全年 365 日、每日 24 小時接聽；可以要求英文服務。James Bay 克里族地區同 Nunavik 冇呢個服務（魁北克政府）。',
-          '新斯科舍省——811：註冊護士提供意見，有超過 125 種語言，包括廣東話；聽障人士可以打 TTY 7‑1‑1（Nova Scotia 811）。其他省份：睇你所屬省衞生廳嘅官方網頁。'
+          '新斯科舍省——811：註冊護士提供意見，有超過 125 種語言，包括廣東話；聽障人士可以打 TTY 7‑1‑1（Nova Scotia 811）。',
+          '安大略省——Health811：註冊護士日夜提供免費、安全、保密嘅健康意見；打 811（TTY 7‑1‑1）或者網上傾偈（安省政府）。',
+          '薩斯喀徹溫省——HealthLine 811：免費、保密，24/7 開放，由註冊護士、註冊精神科護士同註冊社工接聽；有超過 100 種語言傳譯。打 811 打唔通，可以打 1‑877‑800‑0002（薩省政府）。',
+          '緬尼托巴省——省政府列出嘅非緊急健康查詢熱線係 Health Links–Info Santé，唔係 811：溫尼伯打 204‑788‑8200，免費長途打 1‑888‑315‑9257（緬省衞生廳）。',
+          '紐賓士域省——Tele-Care 811：免費、英法雙語、保密，日夜都得；每位來電者都可以同註冊護士傾，通常大約 10 分鐘。打嚟唔使 Medicare 卡（紐賓士域省政府）。',
+          '紐芬蘭與拉布拉多省——HealthLine 811：護士 24/7 聆聽、支援你，再幫你連繫你嗰區嘅醫療服務；亦可以打 1‑888‑709‑2929（紐芬蘭與拉布拉多省政府）。',
+          '育空——HealthLine 811：註冊護士每日任何時間都接聽，下午 5 點到朝早 9 點有夜間藥劑師。冇免費直線，可能要付通話同長途費（育空政府）。',
+          '西北地區——811：西北地區每個社區都有註冊護士 24/7 接聽；英文服務，另有法文、西北地區原住民語言同超過 200 種其他語言傳譯；亦可以打 1‑844‑259‑1793（西北地區衞生及社會服務部）。',
+          '愛德華王子島同努納武特：我哋核對嗰日讀唔到佢哋嘅官方網頁，所以呢度冇列出。請睇你所屬省或地區嘅官方衞生網頁。'
         ],
         flags: [
           '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清、抽筋，或者叫唔醒——即刻打 911，唔係 811',
           '護士叫你去急症室——即刻去，唔好等睇下會唔會自己好'
         ],
         ask: ['今晚呢個情況 811 幫唔幫到？定係要即刻去？', '我附近邊間 walk-in 或者夜診診所而家有開？']
+      }
+    },
+    {
+      // step 7 (2026-12-10), Canada's referral / waitlist layer (decision 3's second half): finding a family doctor through each province's
+      // central registry, read that day from each province's own official page. Alberta's finder (albertafindaprovider.ca) is run by the
+      // Primary Care Networks, not a provincial government page, so Alberta is not named here.
+      id: 'ca-family-doctor', hall: 'lao', checked: '2026-12-10',
+      sources: [
+        { name: 'HealthLink BC — Health Connect Registry', url: 'https://www.healthlinkbc.ca/find-care/health-connect-registry' },
+        { name: 'Government of Ontario — Use Health Care Connect to find a family doctor or nurse practitioner', url: 'https://www.ontario.ca/page/health-care-connect-find-family-doctor-or-nurse-practitioner' },
+        { name: 'Gouvernement du Québec — Registering with a family doctor or a specialized nurse practitioner in primary care', url: 'https://www.quebec.ca/en/health/finding-a-resource/registering-with-a-family-doctor' },
+        { name: 'Government of Nova Scotia — Find a Family Physician or Other Primary Care Provider', url: 'https://novascotia.ca/dhw/physicians/' },
+        { name: 'Manitoba Health — Contacts (Family Doctor Finder)', url: 'https://www.gov.mb.ca/health/contact.html' }
+      ],
+      en: {
+        title: 'Canada: no family doctor? Join your province’s waiting list — for yourself or a parent',
+        gist: 'Several provinces keep one central list of people who need a family doctor or nurse practitioner, and match people from it as places open in their community. You can often register a family member or someone in your care too. Being on the list is not care: while you wait, nurse lines and walk-in or virtual clinics are still there.',
+        know: [
+          'British Columbia — Health Connect Registry: register online in under five minutes with your Personal Health Number, home address, email and phone, or call 8‑1‑1 to register in another language (over 130). You can register yourself, your family or a person in your care. Clinic waitlists moved into the registry and keep their original date (HealthLink BC).',
+          'Ontario — Health Care Connect: a Care Connector searches for a family doctor, nurse practitioner or primary care team taking new patients in your community, and people with urgent needs are matched first. Register online, or call 811 (TTY 7‑1‑1), 24/7; you need a valid Ontario health card. When you are matched, you get a referral letter (Government of Ontario).',
+          'Quebec — Québec Family Doctor Finder (GAMF): a waiting list for a family doctor or a specialized nurse practitioner; keep your contact details and any change in your health up to date to keep your place. Since 15 April 2024, specialized nurse practitioners in SNP clinics can care for people on the list (Gouvernement du Québec).',
+          'Nova Scotia — Need a Family Practice Registry: register online, or call 811 Monday to Friday, 10 am to 6 pm; you must call if you are new to Nova Scotia and have no Nova Scotia health card. While you wait, VirtualCareNS can prescribe, order tests and refer you to a specialist (Government of Nova Scotia).',
+          'Manitoba — Family Doctor Finder: register online, or call 1‑866‑690‑8260 (Manitoba Health). Other provinces and territories: check your own health ministry’s page.'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, or someone you cannot wake — call 911 now; do not wait for a family doctor',
+          'New or worse symptoms while you wait to be matched — call your provincial nurse line (811 in most provinces) or go to a walk-in or virtual clinic; do not wait for the list'
+        ],
+        ask: ['While I have no family doctor, who can refer me to a specialist, and who follows up my test results?', 'What should I tell the registry about my health — or my parent’s — so the match fits our needs?']
+      },
+      zh: {
+        title: '加拿大：冇家庭醫生？登記你所屬省份嘅輪候名單——為自己，或者為父母',
+        gist: '幾個省份都有一張中央名單，記低需要家庭醫生或者執業護士嘅人，社區有位就配對。通常亦可以幫家人或者你照顧緊嘅人登記。登記咗唔等於有人睇：等候期間，護士熱線同 walk-in 或者網上診所照樣可以用。',
+        know: [
+          '卑詩省——Health Connect Registry：網上登記唔使五分鐘，要提供個人健康號碼（PHN）、住址、電郵同電話；或者打 8‑1‑1 用其他語言登記（超過 130 種）。可以幫自己、家人或者你照顧緊嘅人登記。診所輪候名單已經轉入登記冊，保留原本登記日期（HealthLink BC）。',
+          '安大略省——Health Care Connect：Care Connector 會幫你喺你嘅社區搵接收新病人嘅家庭醫生、執業護士或者基層醫療團隊；有緊急需要嘅人先配對。可以網上登記，或者 24/7 打 811（TTY 7‑1‑1）；要有有效嘅安省健康卡。配對到之後，你會收到轉介信（安省政府）。',
+          '魁北克——Québec Family Doctor Finder（GAMF）：輪候家庭醫生或者專科執業護士嘅名單；要保持聯絡資料同健康變化係最新，先保得住位。2024 年 4 月 15 日起，SNP 診所嘅專科執業護士可以照顧名單上嘅人（魁北克政府）。',
+          '新斯科舍省——Need a Family Practice Registry：網上登記，或者星期一至五朝早 10 點至下晝 6 點打 811；新搬嚟、未有新斯科舍省健康卡嘅人一定要打電話登記。等候期間，VirtualCareNS 可以開藥、安排檢查同轉介專科（新斯科舍省政府）。',
+          '緬尼托巴省——Family Doctor Finder：網上登記，或者打 1‑866‑690‑8260（緬省衞生廳）。其他省份同地區：睇你所屬衞生廳嘅官方網頁。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清，或者叫唔醒——即刻打 911，唔好等家庭醫生',
+          '等配對期間有新徵狀或者轉差——打你所屬省份嘅護士熱線（大部分省份係 811），或者去 walk-in 或網上診所；唔好等名單'
+        ],
+        ask: ['未有家庭醫生期間，邊個可以幫我轉介專科？檢查結果邊個跟進？', '我（或者我父母）嘅健康情況，應該同登記處講啲咩，配對先啱我哋需要？']
       }
     },
     {
