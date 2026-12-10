@@ -33,10 +33,12 @@
   // Alberta Health Services) — it runs MyHealthNL, which moved to MyChart on 29 April 2026, and no current gov.nl.ca page says so.
   // Step 10 (specialist referral, more provinces): primarycarealberta.ca (Primary Care Alberta, the provincial health agency that took
   // over primary care from Alberta Health Services in 2025; albertahealthservices.ca/aop/Page14114.aspx now redirects to its FAST page).
+  // Step 12 (freshness of the Nunavut referral line): assembly.nu.ca (Legislative Assembly of Nunavut), which hosts the Department of
+  // Health's own tabled "Medical Travel Policy Review: What We Heard" report (August 2025); gov.nu.ca returned 403 for the report's page.
   var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk', 'chp.gov.hk',
     'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca',
     'ontario.ca', 'saskatchewan.ca', 'gov.mb.ca', 'gnb.ca', 'gov.nl.ca', 'yukon.ca', 'gov.nt.ca',
-    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca', 'nlhealthservices.ca', 'primarycarealberta.ca'];
+    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca', 'nlhealthservices.ca', 'primarycarealberta.ca', 'assembly.nu.ca'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -738,6 +740,12 @@
       // Nunavut practitioner, the nearest approved centre, Health as payer of last resort, the client travel agreement). Still not named:
       // New Brunswick (www1.gnb.ca/0217/SurgicalWaitTimes, Cloudflare 522 again), Prince Edward Island (Radware bot wall again) and
       // Yukon (yukon.ca's medical-travel pages served a Cloudflare bot check to the browser; not got around).
+      // step 12 (2026-12-10), re-checked: New Brunswick (Cloudflare 522 again, incl. the Reports page; no patient-facing gnb.ca, Horizon or
+      // Vitalité referral page found — Vitalité's local family health teams page is about primary care), PEI (Radware wall again) and Yukon
+      // (yukon.ca and open.yukon.ca policy PDFs: 403 bot check) stay unnamed. Nunavut's freshness: the Department of Health's own August
+      // 2025 What We Heard report says the Medical Travel Policy sunsets on 31 March 2026 and a revised policy is expected in 2026; no newer
+      // policy could be found or read (gov.nu.ca 403), so the line keeps the January 2024 provisions and says plainly that they may be out
+      // of date, citing the report.
       id: 'ca-specialist-referral', hall: 'lao', checked: '2026-12-10',
       sources: [
         { name: 'Government of Ontario — Wait times to see a specialist and for surgery', url: 'https://www.ontario.ca/page/wait-times-see-specialist-and-surgery' },
@@ -751,7 +759,8 @@
         { name: 'Manitoba Health — Wait Times in Manitoba (wait time dashboard)', url: 'https://gov.mb.ca/health/dsrecovery/progress.html' },
         { name: 'NL Health Services — NL Health Services Expands Central Intake Model to Reduce Wait Times for Orthopedic and Cataract Surgeries (26 August 2025)', url: 'https://nlhealthservices.ca/news/nl-health-services-expands-central-intake-model-to-reduce-wait-times-for-orthopedic-and-cataract-surgeries/' },
         { name: 'Government of the Northwest Territories, Health and Social Services — Accessing Medical Travel Supports in the NWT: Quick Guide (April 2026)', url: 'https://www.hss.gov.nt.ca/sites/hss/files/resources/quick-guide-accessing-medical-travel-supports-nwt.pdf' },
-        { name: 'Government of Nunavut, Department of Health — Medical Travel Policy: Medical Travel Clients (January 2024)', url: 'https://www.gov.nu.ca/sites/default/files/documents/2024-01/Medical%20Travel%20Clients%20-%20ENG.pdf' }
+        { name: 'Government of Nunavut, Department of Health — Medical Travel Policy: Medical Travel Clients (January 2024)', url: 'https://www.gov.nu.ca/sites/default/files/documents/2024-01/Medical%20Travel%20Clients%20-%20ENG.pdf' },
+        { name: 'Government of Nunavut, Department of Health — Medical Travel Policy Review: What We Heard Report (August 2025, tabled in the Legislative Assembly of Nunavut)', url: 'https://assembly.nu.ca/sites/default/files/2025-09/TD-454-6%282%29-EN-Medical%20Travel%20Policy%20Review%20WWH.pdf' }
       ],
       en: {
         title: 'Canada: referred to a specialist — how the referral and the wait work, for yourself or a parent',
@@ -766,7 +775,7 @@
           'Manitoba — the province names two waits: “wait 1”, for the specialist consultation, and “wait 2”, from the specialist’s assessment to the surgery or test. Its online dashboard shows wait 2 for select services — median weeks and how many are waiting, by site — but not wait 1. Emergencies are not put on a wait list. Waits vary from one specialist and facility to another; newer specialists, for example, may have shorter lists (Manitoba Health).',
           'Newfoundland and Labrador — for cataract surgery and hip and knee replacement, NL Health Services runs central intake: your primary care provider’s referral goes to one waitlist, where you are triaged by urgency and matched with the next available surgeon in your zone, instead of waiting on one surgeon’s list. Central intake began for eye surgery in February 2025 and for orthopedics in May 2025. For other specialties, ask the doctor who refers you (NL Health Services).',
           'Northwest Territories — if the care you need is not in your community, your health care provider refers you to the nearest place that offers it. First check which coverage applies to you (for example Non-Insured Health Benefits, Métis Health Benefits, Extended Health Benefits, your employer or private insurance). If the NTHSSA Medical Travel Office coordinates your travel, your provider sends it a Medical Travel Benefit Application Form for approval before you go, and each follow-up appointment needs its own approval. If a request is refused, you can appeal within 60 days (NWT Health and Social Services).',
-          'Nunavut — care that is not available in your home community is reached by medical travel. It needs a valid referral from a Nunavut practitioner and you must be registered, or eligible to register, with the Nunavut Health Care Plan; it takes you to the nearest approved centre. The Department of Health pays last: insurance through your employer or another program is used first. You sign a client travel agreement before travel is arranged, and you are expected to attend all your appointments (Government of Nunavut).',
+          'Nunavut — care that is not available in your home community is reached by medical travel. It needs a valid referral from a Nunavut practitioner and you must be registered, or eligible to register, with the Nunavut Health Care Plan; it takes you to the nearest approved centre. The Department of Health pays last: insurance through your employer or another program is used first. You sign a client travel agreement before travel is arranged, and you are expected to attend all your appointments (Government of Nunavut). These rules are from the policy published in January 2024. In August 2025 the Department of Health said that policy ends on 31 March 2026 and a revised policy is expected in 2026; we could not read a newer one when we checked, so confirm the details with your community health centre (Department of Health, What We Heard report).',
           'Other provinces and territories: we did not find an official page explaining the referral and its wait when we checked, so they are not listed here. Ask the doctor who refers you.'
         ],
         flags: [
@@ -788,7 +797,7 @@
           '緬尼托巴省——省政府講明有兩段輪候：「wait 1」係等見專科，「wait 2」係由專科評估到做手術或者檢查。網上儀表板顯示部分服務嘅 wait 2——按地點列出輪候週數中位數同輪候人數——但冇 wait 1。緊急病人唔會放入輪候名單。每位專科、每間設施嘅輪候都唔同，例如新執業嘅專科醫生輪候名單可能較短（緬省衞生廳）。',
           '紐芬蘭與拉布拉多省——白內障手術同髖關節、膝關節置換，NL Health Services 用中央接收：基層醫護人員嘅轉介交去同一張輪候名單，按緊急程度分流，再配對你所屬地區下一位有空嘅外科醫生，唔使困喺單一醫生嘅名單。眼科手術 2025 年 2 月、骨科 2025 年 5 月開始用中央接收。其他專科，問幫你轉介嘅醫生（NL Health Services）。',
           '西北地區——你需要嘅醫療喺你社區冇，醫護人員會轉介你去最近有呢項服務嘅地方。先確認你屬邊種保障（例如 Non-Insured Health Benefits、Métis Health Benefits、Extended Health Benefits、僱主或者私人保險）。如果由 NTHSSA Medical Travel Office 安排行程，醫護人員要喺出發前交 Medical Travel Benefit Application Form 畀佢批核；每次覆診都要另外批核。申請被拒，可以喺 60 日內上訴（西北地區衞生及社會服務部）。',
-          '努納武特——你社區冇嘅醫療服務，要靠醫療交通（medical travel）去。條件係有努納武特醫護人員發出嘅有效轉介，同已經登記（或者合資格登記）努納武特醫療保健計劃；目的地係最近嘅認可中心。衞生廳最後先付錢：有僱主或者其他計劃嘅保障，要先用。安排行程之前要簽客戶旅程協議，亦要出席所有預約（努納武特政府）。',
+          '努納武特——你社區冇嘅醫療服務，要靠醫療交通（medical travel）去。條件係有努納武特醫護人員發出嘅有效轉介，同已經登記（或者合資格登記）努納武特醫療保健計劃；目的地係最近嘅認可中心。衞生廳最後先付錢：有僱主或者其他計劃嘅保障，要先用。安排行程之前要簽客戶旅程協議，亦要出席所有預約（努納武特政府）。以上係 2024 年 1 月公布嘅政策。衞生廳 2025 年 8 月表示，呢份政策 2026 年 3 月 31 日屆滿，修訂版預計 2026 年推出；我哋核對嗰陣讀唔到較新嘅版本，所以細節請向你社區嘅健康中心確認（衞生廳諮詢報告）。',
           '其他省份同地區：我哋核對嗰陣搵唔到解釋轉介同輪候嘅官方網頁，所以呢度冇列出。請問幫你轉介嘅醫生。'
         ],
         flags: [
