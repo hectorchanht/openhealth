@@ -18,7 +18,8 @@
 
   // Hosts whose pages count as a source. Subdomains count too.
   // ha.org.hk = Hong Kong Hospital Authority (runs the public hospitals and clinics), added step 3 for system cards.
-  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk'];
+  // hcv.gov.hk = the Elderly Health Care Voucher Scheme (HK Department of Health), added step 4 for the caregiver pack.
+  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -227,6 +228,81 @@
       }
     },
     {
+      // step 4, caregiver pack (2026-12-10): re-checked against the live HA page (EN + 繁中, Content_ID 10052).
+      id: 'hk-family-medicine-clinic', hall: 'lao', checked: '2026-12-10',
+      sources: [{ name: 'Hospital Authority (HK) — Family Medicine Clinics (formerly General Out-patient Clinics)', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10052&Lang=ENG' }],
+      en: {
+        title: 'Hong Kong Family Medicine Clinics: the everyday public doctor for a parent you care for',
+        gist: 'Hospital Authority Family Medicine Clinics — called General Out-patient Clinics until October 2025 — mainly serve older people, people on low incomes and people with long-term illness. A stable long-term condition gets its next visit booked at the clinic; a short illness is booked for the next 24 hours.',
+        know: [
+          'Since 11 October 2025 the “General Out-patient Clinics” are called “Family Medicine Clinics”. Same public service, new name (Hospital Authority).',
+          'Stable long-term conditions (for example diabetes or high blood pressure): after each visit, clinic staff book the next follow-up. You do not phone to book it (Hospital Authority).',
+          'Short illnesses (for example flu or a cold): book a slot in the next 24 hours by the clinic telephone appointment system or “Book FMC” in the HA Go app. From 15 August 2026 the phone system only accepts calls that show caller ID (Hospital Authority).',
+          'Bring an identity document to register. If they cannot make it, cancel early so the slot goes to someone else. Clinics also give injections and wound dressing, check diabetes and blood-pressure risk, and offer nurse, physiotherapist, occupational therapist and pharmacist help for high-risk long-term patients; some open evenings, Sundays and public holidays (Hospital Authority).'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, sudden weakness or confusion — call 999 or go to an Accident and Emergency department now; this is not a clinic booking',
+          'Getting worse fast, or very unwell with no slot free — go to Accident and Emergency; do not wait for a booking',
+          'A follow-up was missed and their regular medicines are running out — call the clinic now to rebook'
+        ],
+        ask: ['Will this clinic follow up this condition, and when is the next visit?', 'Can they have a diabetes or blood-pressure risk check, or help from a nurse or pharmacist with their medicines?']
+      },
+      zh: {
+        title: '香港家庭醫學診所：照顧屋企長者嘅日常公營醫生',
+        gist: '醫管局家庭醫學診所（2025 年 10 月前叫普通科門診）主要服務長者、低收入人士同長期病患者。病情穩定嘅長期病，覆診由診所約；突然唔舒服嘅小病，就預約未來 24 小時嘅診症時間。',
+        know: [
+          '2025 年 10 月 11 日起，「普通科門診診所」改名做「家庭醫學診所」。服務一樣，名唔同咗（醫管局）。',
+          '病情穩定嘅長期病（例如糖尿病、高血壓）：每次覆診後，診所會按臨床需要約定下次覆診，唔使自己打電話約（醫管局）。',
+          '偶發性小病（例如感冒、腸胃炎）：用家庭醫學診所電話預約系統，或者「HA Go」入面嘅「預約家庭醫學診所」，約未來 24 小時嘅時段。2026 年 8 月 15 日起，電話預約只接受有來電顯示嘅號碼（醫管局）。',
+          '睇醫生要帶身份證明文件登記。去唔到請盡早取消，等其他人約得到。診所亦有打針、洗傷口、糖尿病同高血壓健康風險評估，仲有護士、物理治療師、職業治療師、藥劑師幫高危長期病患者；部份診所夜晚、星期日同公眾假期都開（醫管局）。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、突然手腳無力或者神智不清——即刻打 999 或者去急症室，唔係約門診',
+          '病情急速轉差，或者好唔舒服但約唔到——去急症室，唔好等預約',
+          '錯過咗覆診，長期藥就快食完——即刻打去診所重新約'
+        ],
+        ask: ['呢個病係咪由診所跟進？下次覆診幾時？', '可唔可以做糖尿病或者高血壓風險評估，或者搵護士、藥劑師幫手睇吓啲藥？']
+      }
+    },
+    {
+      // step 4, caregiver pack (2026-12-10): re-checked against the live voucher scheme pages (EN + 繁中).
+      id: 'hk-elderly-health-voucher', hall: 'lao', checked: '2026-12-10',
+      sources: [
+        { name: 'Elderly Health Care Voucher Scheme (HK) — Eligible Elderly Persons and Annual Voucher Amount', url: 'https://www.hcv.gov.hk/en/hcvs/service_area.html' },
+        { name: 'Elderly Health Care Voucher Scheme (HK) — FAQs for Voucher Recipients', url: 'https://www.hcv.gov.hk/en/faqs/faqs_vr.html' }
+      ],
+      en: {
+        title: 'Hong Kong Elderly Health Care Vouchers: what a parent aged 65 or over can use them for',
+        gist: 'People in Hong Kong aged 65 or over with a valid Hong Kong Identity Card get HK$2,000 of health care vouchers a year, for private primary care — not for public clinics, hospital stays, or simply buying products.',
+        know: [
+          'Who: aged 65 or over, holding a valid Hong Kong Identity Card or Certificate of Exemption. No need to register: the vouchers are put into their account on 1 January each year, from the year they become eligible (voucher scheme).',
+          'How much: HK$2,000 a year. Unused vouchers carry forward, but the total on 1 January cannot go over the HK$8,000 limit; the amount over it is cancelled (voucher scheme).',
+          'Where: at any private provider enrolled in the scheme, in person, for prevention or treatment. Not for public or government-subsidised services, not for in-patient stays, and not just to buy products such as medicines or glasses. They show the original identity card; a copy is not accepted, and providers should not charge a handling fee (voucher scheme).',
+          'Balance: call 2838 0511, use the eHealth app, or read the voucher usage record the provider gives after each claim. Family or carers can help check (voucher scheme).'
+        ],
+        flags: [
+          'An emergency — call 999 or go to an Accident and Emergency department now; the voucher balance never decides whether to get help',
+          'Someone asks to keep their identity card, or to claim vouchers for a visit that did not happen — refuse, and call the scheme hotline 2838 2311'
+        ],
+        ask: ['Is this clinic enrolled in the voucher scheme, and how much of the vouchers will this visit use?', 'Can you explain the voucher usage record, so we can keep track of the balance?']
+      },
+      zh: {
+        title: '香港長者醫療券：65 歲或以上嘅屋企長者可以點用',
+        gist: '香港 65 歲或以上、持有效香港身份證嘅長者，每年有 2,000 元醫療券，用嚟睇私營基層醫療——唔可以用喺公營診所、住院，或者淨係買嘢。',
+        know: [
+          '邊個有：65 歲或以上，持有效香港身份證或入境處《豁免登記證明書》。唔使預先登記：由符合資格嗰年起，每年 1 月 1 日自動存入醫療券戶口（醫療券計劃）。',
+          '幾多：每年 2,000 元。用唔晒可以留落嚟，但每年 1 月 1 日戶口總額唔可以超過 8,000 元上限，超出部份會被取消（醫療券計劃）。',
+          '喺邊用：已登記參加計劃嘅私營醫療服務提供者，親身睇完先用，預防同治療都得。唔可以用喺公營或者政府資助服務、住院，亦唔可以淨係買藥、眼鏡等物品。要出示身份證正本，副本唔得；醫療服務提供者唔應該收手續費（醫療券計劃）。',
+          '查餘額：打 2838 0511、用「醫健通」手機程式，或者睇每次用完醫生畀嘅「醫療券使用記錄」。親友或照顧者可以幫手查（醫療券計劃）。'
+        ],
+        flags: [
+          '緊急情況——即刻打 999 或者去急症室；醫療券用剩幾多，永遠唔係決定求唔求醫嘅理由',
+          '有人要求扣起長者張身份證，或者冇睇醫生都扣醫療券——拒絕，打計劃熱線 2838 2311'
+        ],
+        ask: ['呢間診所有冇登記參加醫療券計劃？今次會用幾多醫療券？', '可唔可以解釋吓張醫療券使用記錄，等我哋跟得到餘額？']
+      }
+    },
+    {
       id: 'blood-pressure', hall: 'bing', checked: '2026-12-06',
       sources: [
         { name: 'WHO — First WHO report on hypertension (2023)', url: 'https://www.who.int/en/news/item/19-09-2023-first-who-report-details-devastating-impact-of-hypertension-and-ways-to-stop-it' },
@@ -367,6 +443,44 @@
           '意願改變咗——即刻講出嚟同更新'
         ],
         ask: ['我想訂立預設醫療指示，程序點行？', '以我嘅健康狀況，邊啲情況最值得預先諗清楚？']
+      }
+    },
+    {
+      // step 4, caregiver pack (2026-12-10): re-checked against the live HA pages (EN + 繁中, Content_ID 10096, 1038).
+      id: 'hk-palliative-services', hall: 'si', checked: '2026-12-10',
+      sources: [
+        { name: 'Hospital Authority (HK) — Palliative Care Service', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10096&Lang=ENG' },
+        { name: 'Hospital Authority (HK) — Referral for Different Types of Palliative Care Services', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=1038&Lang=ENG' }
+      ],
+      en: {
+        title: 'Hong Kong public palliative care: what the Hospital Authority offers, and how a referral works',
+        gist: 'Hospital Authority palliative care looks after people with life-threatening or life-limiting illness, and their families — in hospital, in clinics, at day centres and at home. It starts with a referral on a standard form.',
+        know: [
+          'It is run in all 7 Hospital Authority clusters by a team: doctors, nurses, medical social workers, clinical psychologists, physiotherapists and occupational therapists. It cares for body, mind, social and spiritual needs (Hospital Authority).',
+          'Services: in-patient care (mainly for severe or complex symptoms), a palliative team that sees patients on other wards, out-patient clinics, day care, home care, psychosocial support, and bereavement support for the family (Hospital Authority).',
+          'Out-patient, day and home care aim to cut unnecessary hospital stays and support the person at home (Hospital Authority).',
+          'Each service has its own referral criteria, and referrals use the Standard Referral Form for Palliative Care. Some units take referrals from any hospital or clinic, private ones included; others mainly from their own hospital or cluster (Hospital Authority).'
+        ],
+        flags: [
+          'Pain, breathlessness or distress that is not under control — call their palliative or home care team now; if it is severe or no one answers, call 999 or go to Accident and Emergency',
+          'The carer cannot go on — ask the team’s medical social worker for help now; support for the family is part of palliative care'
+        ],
+        ask: ['Do they meet the referral criteria for palliative care, and which unit would take the referral?', 'Could home care or day care let them spend more time at home?']
+      },
+      zh: {
+        title: '香港公營紓緩治療：醫管局有咩服務，轉介點行',
+        gist: '醫管局紓緩治療照顧患有危疾重症嘅病人同佢哋嘅家人——喺醫院、門診、日間中心同屋企都有。要經「紓緩治療服務標準轉介表格」轉介開始。',
+        know: [
+          '醫管局七個聯網都有，由跨專業團隊提供：醫生、護士、醫務社工、臨床心理學家、物理治療師、職業治療師，照顧身體、心理、社交同靈性需要（醫管局）。',
+          '服務：住院（主要照顧有嚴重或複雜徵狀嘅病人）、紓緩治療團隊到其他專科病房會診、門診、日間紓緩治療、家居護理、心理社交支援，同家屬哀傷輔導（醫管局）。',
+          '門診、日間同家居服務，目的係減少唔必要嘅住院，喺社區好好支援病人（醫管局）。',
+          '每類服務有自己嘅轉介準則，轉介要填「紓緩治療服務標準轉介表格」。有啲單位接受所有醫院同診所（包括私家）轉介，有啲主要接受本身醫院或者聯網內醫院轉介（醫管局）。'
+        ],
+        flags: [
+          '痛、氣促或者辛苦得控制唔到——即刻打畀佢哋嘅紓緩治療或者家居護理團隊；情況嚴重或者冇人聽，打 999 或者去急症室',
+          '照顧者頂唔順——即刻搵團隊嘅醫務社工幫手；支援家人本身就係紓緩治療一部分'
+        ],
+        ask: ['佢符唔符合紓緩治療嘅轉介準則？會轉介去邊個單位？', '家居護理或者日間服務，可唔可以令佢多啲時間留喺屋企？']
       }
     }
   ];

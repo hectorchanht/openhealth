@@ -8,7 +8,7 @@ OpenHealth opens the whole of health — birth, aging, sickness and death — in
 
 Founding brief: `~/openhealth-idea-2026-11-21.md` in the Dawn workspace (filed 2026-11-21). Single static page, no trackers, EN / 繁中 toggle.
 
-Status: the live page's STATUS section is the single public status. As of 2026-12-10: roadmap step 1 (seed content pack, 8 starter cards, two per hall), step 2 (the Space: a private appointment sheet) and step 3 (grilling: the four decisions below, plus the first HK system card and the clinician-review record) are done; 9 cards. Next is step 4: the first named volunteer doctor reviews the cards.
+Status: the live page's STATUS section is the single public status. As of 2026-12-10: roadmap step 1 (seed content pack, 8 starter cards, two per hall), step 2 (the Space: a private appointment sheet) and step 3 (grilling: the four decisions below, plus the first HK system card and the clinician-review record) are done. Step 4 is under way: the caregiver pack shipped 2026-12-10 (three Hong Kong cards for adults caring for a parent — Family Medicine Clinics, Elderly Health Care Vouchers, Hospital Authority palliative care); 12 cards. Step 4 completes when the first named volunteer doctor reviews the cards (Hector finds the doctor; no review record exists until one signs).
 
 ## Decisions (step 3 grilling, 2026-12-10)
 Taken by Hector's board on the recommended option (board todo `germinate-openhealth-step3-grilling-2026-12-07`).
@@ -26,7 +26,7 @@ Taken by Hector's board on the recommended option (board todo `germinate-openhea
 ## Card rules (test.js fails if any breaks)
 - Every card sits in one hall (生 sheng / 老 lao / 病 bing / 死 si), in EN and 繁中 with the same number of points.
 - Every card has: what to know, red flags ("get help now if", with HK 999 / Canada 911), and questions to ask a clinician.
-- Every card is sourced (https, WHO / NHS / CDC / HK Health Bureau / HK Hospital Authority) and carries a `checked` date. Past 365 days it is stale, is not rendered, and CI goes red.
+- Every card is sourced (https, WHO / NHS / CDC / HK Health Bureau / HK Hospital Authority / HK Elderly Health Care Voucher Scheme) and carries a `checked` date. Past 365 days it is stale, is not rendered, and CI goes red.
 - No dosing on cards. Education, never diagnosis.
 - A clinician review is shown only from a complete `review` record: `{ by, reg, date, version }` — reviewer name, Medical Council of HK registration number (e.g. `M12345`), review date (not in the future), and the `checked` date that was read. A broken record keeps the card off the page. `review.version` ≠ `checked` renders as "awaits re-review". STATUS's "no clinician has reviewed" claim is tested against the pack.
 
@@ -38,4 +38,6 @@ Taken by Hector's board on the recommended option (board todo `germinate-openhea
 - Not built yet: sync through one Dawn account — decided (step 3) as opt-in, end-to-end encrypted, once the shared account layer exists. Every card states it has not been clinician-reviewed.
 
 ## Provenance
-Drafted from OpenTeacher content pack v1 (`openteacher/source/content-packs/openhealth/content-pack-v1.md`), then re-checked against the live sources on 2026-12-06. Corrections made: palliative care now uses WHO's current figures (56.8 million people a year need it; about 14% receive it), replacing the older 40 million; the memory-loss and sleep-apnoea cards moved from Mayo Clinic (not machine-verifiable) to NHS pages; the blood-pressure red flags follow NHS's emergency list instead of a 180/120 threshold. No clinician has reviewed the cards yet (roadmap step 3).
+Drafted from OpenTeacher content pack v1 (`openteacher/source/content-packs/openhealth/content-pack-v1.md`), then re-checked against the live sources on 2026-12-06. Corrections made: palliative care now uses WHO's current figures (56.8 million people a year need it; about 14% receive it), replacing the older 40 million; the memory-loss and sleep-apnoea cards moved from Mayo Clinic (not machine-verifiable) to NHS pages; the blood-pressure red flags follow NHS's emergency list instead of a 180/120 threshold. No clinician has reviewed the cards yet (roadmap step 4).
+
+Caregiver pack (step 4, 2026-12-10): `hk-family-medicine-clinic` (老), `hk-elderly-health-voucher` (老), `hk-palliative-services` (死), each re-checked that day against the live official page in English and 繁中 (HA Content_ID 10052, 10096, 1038; hcv.gov.hk eligibility page and recipient FAQ). Note found at source: HA renamed its General Out-patient Clinics to Family Medicine Clinics on 11 October 2025, and from 15 August 2026 the clinic phone booking line only accepts calls showing caller ID. `test.js` pins each card's key facts (rename date, 24-hour booking window, HK$2,000 / HK$8,000, 7 clusters, standard referral form).

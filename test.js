@@ -29,7 +29,7 @@ ok(mut(c => { c.zh.flags.pop(); }).some(p => /same number/.test(p)), 'EN / 繁�
 ok(C.isAuthority('https://www.who.int/x') && C.isAuthority('https://www.healthbureau.gov.hk/x') && !C.isAuthority('https://who.int.example/x'), 'authority host match');
 
 // --- the shipped pack ------------------------------------------------------------
-ok(C.CARDS.length === 9, 'pack has 9 cards (STATUS says 9): ' + C.CARDS.length);
+ok(C.CARDS.length === 12, 'pack has 12 cards (STATUS says 12): ' + C.CARDS.length);
 C.CARDS.forEach(c => ok(C.cardProblems(c, NOW).length === 0, 'card ' + c.id + ' valid: ' + C.cardProblems(c, NOW).join('; ')));
 const ids = C.CARDS.map(c => c.id);
 ok(new Set(ids).size === ids.length, 'card ids unique');
@@ -44,6 +44,27 @@ ok(!!ref && ref.sources.every(x => /^https:\/\/www\.ha\.org\.hk\//.test(x.url)),
 ok(!!ref && /2 weeks and 8 weeks/.test(ref.en.know.join(' ')) && /兩星期同八星期/.test(ref.zh.know.join(' ')), 'HK referral card carries the HA triage targets (2 / 8 weeks)');
 ok(!!ref && /three months/.test(ref.en.know.join(' ')) && /三個月/.test(ref.zh.know.join(' ')), 'HK referral card carries the 3-month referral letter rule');
 ok(!!ref && /Accident and Emergency/.test(ref.en.flags.join(' ')) && /急症室/.test(ref.zh.flags.join(' ')), 'HK referral card routes an acute turn to A&E');
+// step 4: the caregiver pack — Hong Kong system cards in 老 / 死, each tied to the facts re-checked at the live source
+const CARE = { 'hk-family-medicine-clinic': 'lao', 'hk-elderly-health-voucher': 'lao', 'hk-palliative-services': 'si' };
+Object.keys(CARE).forEach(id => {
+  const c = C.CARDS.find(x => x.id === id);
+  ok(!!c && c.hall === CARE[id], 'caregiver pack: ' + id + ' sits in ' + CARE[id]);
+  ok(!!c && c.sources.every(s => /^https:\/\/www\.(ha\.org\.hk|hcv\.gov\.hk)\//.test(s.url)), 'caregiver pack: ' + id + ' is sourced to the HK authority that runs it');
+  ok(!!c && /999/.test(c.en.flags.join(' ')) && /999/.test(c.zh.flags.join(' ')), 'caregiver pack: ' + id + ' routes an emergency to 999 in its own flags');
+});
+const fmc = C.CARDS.find(c => c.id === 'hk-family-medicine-clinic') || { en: { know: [] }, zh: { know: [] } };
+ok(/11 October 2025/.test(fmc.en.know.join(' ')) && /2025 年 10 月 11 日/.test(fmc.zh.know.join(' ')), 'FMC card carries the GOPC → Family Medicine Clinic rename date');
+ok(/next 24 hours/.test(fmc.en.know.join(' ')) && /未來 24 小時/.test(fmc.zh.know.join(' ')), 'FMC card carries the 24-hour episodic booking window');
+ok(/caller ID/.test(fmc.en.know.join(' ')) && /來電顯示/.test(fmc.zh.know.join(' ')), 'FMC card carries the caller-ID phone booking rule (from 2026-08-15)');
+const hcv = C.CARDS.find(c => c.id === 'hk-elderly-health-voucher') || { en: { know: [] }, zh: { know: [] } };
+ok(/HK\$2,000/.test(hcv.en.gist) && /HK\$8,000/.test(hcv.en.know.join(' ')) && /2,000 元/.test(hcv.zh.gist) && /8,000 元/.test(hcv.zh.know.join(' ')), 'voucher card carries the annual amount and accumulation limit (2,000 / 8,000)');
+ok(/65 or over/.test(hcv.en.gist) && /1 January/.test(hcv.en.know.join(' ')) && /not for in-patient/.test(hcv.en.know.join(' ')), 'voucher card carries eligibility, deposit date and the in-patient exclusion');
+ok(/2838 0511/.test(hcv.en.know.join(' ')) && /2838 0511/.test(hcv.zh.know.join(' ')), 'voucher card carries the balance hotline');
+const pcs = C.CARDS.find(c => c.id === 'hk-palliative-services') || { en: { know: [] }, zh: { know: [] } };
+ok(/all 7 Hospital Authority clusters/.test(pcs.en.know.join(' ')) && /七個聯網/.test(pcs.zh.know.join(' ')), 'palliative services card: all 7 clusters');
+ok(/Standard Referral Form for Palliative Care/.test(pcs.en.know.join(' ')) && /紓緩治療服務標準轉介表格/.test(pcs.zh.know.join(' ')), 'palliative services card names the standard referral form');
+ok(/bereavement/.test(pcs.en.know.join(' ')) && /哀傷輔導/.test(pcs.zh.know.join(' ')), 'palliative services card names bereavement support for the family');
+ok(C.isAuthority('https://www.hcv.gov.hk/en/') && !C.isAuthority('https://hcv.gov.hk.example/x'), 'voucher scheme host counts as a source authority; look-alikes do not');
 
 // --- clinician review record (step 3 decision: named volunteer doctor, MCHK reg. no., date, version read) ---
 const R = { by: 'Dr Test Fixture', reg: 'M12345', date: '2026-12-08', version: good.checked };
@@ -75,11 +96,12 @@ const reviewedCount = C.CARDS.filter(c => C.reviewState(c) === 'current').length
 // --- rendering ---------------------------------------------------------------------
 ['en', 'zh'].forEach(l => {
   const html = C.renderHTML(l, NOW);
-  ok((html.match(/<article class="card hc"/g) || []).length === 9, l + ': all 9 cards render');
+  ok((html.match(/<article class="card hc"/g) || []).length === 12, l + ': all 12 cards render');
   C.HALLS.forEach(h => ok(html.includes('id="hall-' + h.id + '"'), l + ': hall anchor ' + h.id));
   ids.forEach(id => ok(html.includes('id="card-' + id + '"'), l + ': deep-link anchor card-' + id));
-  ok((html.match(/class="flags"/g) || []).length === 9, l + ': every card shows red flags');
-  ok((html.match(/999/g) || []).length === 9 && (html.match(/911/g) || []).length === 9, l + ': every card shows HK 999 and Canada 911');
+  ok((html.match(/class="flags"/g) || []).length === 12, l + ': every card shows red flags');
+  const arts = html.split('<article class="card hc"').slice(1);
+  ok(arts.length === 12 && arts.every(a => /<p class="sos">[^<]*999[^<]*911/.test(a)), l + ': every card shows HK 999 and Canada 911');
   ok(!/<script/i.test(html), l + ': rendered cards contain no script');
 });
 const stale = JSON.parse(JSON.stringify(C.CARDS[0])); stale.checked = '2019-01-01';
@@ -103,7 +125,10 @@ ok(/Step 2 \(2026-12-07\)/.test(I.en.statusBody) && /第 2 步（2026-12-07）/.
 ok(/Step 3 \(2026-12-10\)/.test(I.en.statusBody) && /第 3 步（2026-12-10）/.test(I.zh.statusBody), 'STATUS body records step 3');
 ok(/adult children caring for an aging parent/.test(I.en.statusBody) && /Hong Kong’s health system comes before Canada’s/.test(I.en.statusBody) && /named volunteer doctor/.test(I.en.statusBody) && /opt-in, end-to-end encrypted/.test(I.en.statusBody), 'STATUS records the four grilling decisions (EN)');
 ok(/照顧年老父母/.test(I.zh.statusBody) && /先做香港/.test(I.zh.statusBody) && /具名義務醫生/.test(I.zh.statusBody) && /端對端加密/.test(I.zh.statusBody), 'STATUS records the four grilling decisions (繁中)');
-ok(/Clinician review is next/.test(I.en.status) && /下一步係臨床覆核/.test(I.zh.status), 'STATUS names clinician review next');
+ok(/first clinician review is next/.test(I.en.status) && /下一步係第一次臨床覆核/.test(I.zh.status), 'STATUS names the first clinician review next');
+ok(/Step 4 \(under way, 2026-12-10\)/.test(I.en.statusBody) && /第 4 步（進行中，2026-12-10）/.test(I.zh.statusBody), 'STATUS body records step 4 as under way, not done');
+ok(['Family Medicine Clinics', 'Elderly Health Care Vouchers', 'palliative care'].every(s => I.en.statusBody.includes(s)) && ['家庭醫學診所', '長者醫療券', '紓緩治療'].every(s => I.zh.statusBody.includes(s)), 'STATUS body names the three caregiver cards');
+ok(/under way/.test(I.en.road[3]) && /進行中/.test(I.zh.road[3]), 'ROADMAP marks step 4 under way');
 ok(reviewedCount === 0 ? (/No clinician has reviewed/.test(I.en.statusBody) && /未有臨床醫生覆核/.test(I.zh.statusBody)) : !/No clinician has reviewed/.test(I.en.statusBody), 'STATUS review claim matches the pack (' + reviewedCount + ' reviewed)');
 ok(!/No content cards are published yet/.test(page) && !/暫時未有內容卡出版/.test(page), 'STATUS no longer claims no cards are published');
 ok(/done 2026-12-06/.test(I.en.road[0]) && /完成/.test(I.zh.road[0]), 'ROADMAP marks step 1 done');
