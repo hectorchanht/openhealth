@@ -19,7 +19,8 @@
   // Hosts whose pages count as a source. Subdomains count too.
   // ha.org.hk = Hong Kong Hospital Authority (runs the public hospitals and clinics), added step 3 for system cards.
   // hcv.gov.hk = the Elderly Health Care Voucher Scheme (HK Department of Health), added step 4 for the caregiver pack.
-  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk'];
+  // fhs.gov.hk = the Family Health Service (HK Department of Health), runs the Maternal and Child Health Centres; added step 5.
+  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -109,6 +110,46 @@
           '你一直覺得唔妥——擔心本身已經係去問嘅理由'
         ],
         ask: ['佢邊幾項未到？觀察多陣定而家做篩查？', '屋企可以做啲咩幫佢？']
+      }
+    },
+    {
+      // step 5, new parents (2026-12-10): re-checked against the live Family Health Service pages (EN + 繁中).
+      id: 'hk-maternal-child-health-centre', hall: 'sheng', checked: '2026-12-10',
+      sources: [
+        { name: 'Family Health Service, Department of Health (HK) — Child Health Service', url: 'https://www.fhs.gov.hk/english/main_ser/child_health/child_health.html' },
+        { name: 'Family Health Service — Schedule of the integrated child health programme', url: 'https://www.fhs.gov.hk/english/main_ser/child_health/child_health_schedule.html' },
+        { name: 'Family Health Service — Registration for Child Health Service', url: 'https://www.fhs.gov.hk/english/doc_br/child_health_service.html' },
+        { name: 'Family Health Service — Maternal and Child Health Centres', url: 'https://www.fhs.gov.hk/english/centre_det/maternal/maternal.html' }
+      ],
+      en: {
+        title: 'Hong Kong Maternal and Child Health Centres: free check-ups and vaccines from birth to age 5',
+        gist: 'The Department of Health’s Maternal and Child Health Centres (MCHCs) run one child health programme from birth to 5 years: parenting help, the vaccines of the Hong Kong Childhood Immunisation Programme, and growth, development, hearing and vision checks. Free for Eligible Persons.',
+        know: [
+          'Child health services are free for Eligible Persons — Hong Kong resident children under 11 count. Non-eligible persons pay HK$365 a visit (Family Health Service).',
+          'The schedule: vaccines at 1, 2, 4, 6, 12 and 18 months; growth checks from newborn to 4 years; development checks at 6, 12 and 18 months (more if needed); a hearing screen offered under 4 months; vision screening from age 4 (Family Health Service).',
+          'Every centre works by appointment. Book soon after birth: babies with problems such as newborn jaundice or breastfeeding difficulty should be seen without delay. Book in person during a child health session or by phone (Family Health Service).',
+          'First visit: bring the birth certificate (or the parents’ Hong Kong identity cards if it is not ready), the newborn hospital discharge record, the Child Health Record and the filled-in First Registration Form. Questions between visits: the Family Health Service 24-hour Information Hotline, 2112 9900 (Family Health Service).'
+        ],
+        flags: [
+          'Trouble breathing, a fit, or a baby who is floppy or hard to wake — call 999 now; this is not for the centre appointment',
+          'Yellow skin or eyes in a newborn, or the baby is not feeding — contact the centre now for an early appointment, or see a doctor today; do not wait for the scheduled visit'
+        ],
+        ask: ['Which vaccines are due next, and when?', 'Is my child’s growth and development on track for this age, and what should I watch for before the next visit?']
+      },
+      zh: {
+        title: '香港母嬰健康院：初生至五歲嘅免費檢查同疫苗',
+        gist: '衞生署母嬰健康院為初生至五歲兒童提供「幼兒健康及發展綜合計劃」：親職教育、按「香港兒童免疫接種計劃」打針，同埋生長、發展、聽力、視力檢查。符合資格人士免費。',
+        know: [
+          '符合資格人士（包括 11 歲以下香港居民兒童）兒童健康服務全免；非符合資格人士每次 365 元（家庭健康服務）。',
+          '時間表：一個月、兩個月、四個月、六個月、一歲同一歲半打針；初生至四歲監察生長；六個月、一歲、一歲半做發展監察（有需要會加）；四個月以下嬰兒有聽力普查；四歲或以上做學前視力普查（家庭健康服務）。',
+          '所有母嬰健康院都要預約。BB 出世後盡早約：有初生嬰兒黃疸、餵母乳問題等情況要盡快睇。可以喺兒童健康服務時段親身去，或者打電話約（家庭健康服務）。',
+          '首次登記帶：出世紙（未有就帶父母嘅香港身份證）、初生嬰兒出院記錄、兒童健康記錄，同填好嘅「兒童健康服務 – 首次登記表格」。兩次覆診之間有疑問，可以打家庭健康服務 24 小時資訊熱線 2112 9900（家庭健康服務）。'
+        ],
+        flags: [
+          '呼吸困難、抽筋，或者 BB 軟晒、叫唔醒——即刻打 999，唔係等健康院預約',
+          '初生 BB 皮膚或者眼白變黃，或者唔肯食奶——即刻聯絡健康院提早約，或者今日睇醫生；唔好等預定嗰次'
+        ],
+        ask: ['下一針係咩疫苗？幾時打？', '我個仔／女嘅生長同發展，以呢個年紀嚟講正唔正常？下次覆診前要留意咩？']
       }
     },
     {
@@ -373,6 +414,45 @@
           '小朋友大聲鼻鼾加呼吸停頓——要睇醫生'
         ],
         ask: ['我呢啲徵狀似唔似睡眠窒息？使唔使做睡眠測試？', '等測試期間，揸車方面要點做？']
+      }
+    },
+    {
+      // step 5, the frightened 3am reader (2026-12-10): re-checked against the live Hospital Authority pages (EN + 繁中).
+      id: 'hk-ae-triage', hall: 'bing', checked: '2026-12-10',
+      sources: [
+        { name: 'Hospital Authority (HK) — Accident & Emergency (A&E): triage system and service targets', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10051&Lang=ENG' },
+        { name: 'Hospital Authority (HK) — Fees and Charges', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10045&Lang=ENG' },
+        { name: 'Hospital Authority (HK) — Accident & Emergency Waiting Time', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=235504&Lang=ENG' }
+      ],
+      en: {
+        title: 'Hong Kong public A&E at 3am: how triage decides who is seen first',
+        gist: 'The Accident and Emergency departments of 18 Hospital Authority hospitals see people in order of how ill they are, not when they arrived. A triage nurse sorts every patient into five categories: critical, emergency, urgent, semi-urgent or non-urgent.',
+        know: [
+          'Critical (category I) is treated at once, without waiting. Targets: 95% of emergency (category II) patients within 15 minutes, 90% of urgent (category III) patients within 30 minutes. Semi-urgent and non-urgent patients should expect a longer wait (Hospital Authority).',
+          'Fee for Eligible Persons: HK$400 per attendance; patients triaged critical or emergency do not pay it. Non-eligible persons: HK$2,100 (Hospital Authority).',
+          'Leaving after triage but before seeing the doctor: apply within 24 hours of registering, through the HA Go app or the A&E registration office, for a refund — HK$350 for Eligible Persons, HK$1,850 for non-eligible persons (Hospital Authority).',
+          'If it is not an emergency, the Hospital Authority asks you to see a public or private clinic instead. It publishes the current waiting time at each A&E department online (Hospital Authority).'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, heavy bleeding, sudden weakness or confusion, or someone you cannot wake — call 999 now',
+          'Getting worse while you wait — tell the A&E staff at once; do not leave quietly'
+        ],
+        ask: ['What should make me come back, and how soon?', 'Who follows this up after A&E — a Family Medicine Clinic, a specialist clinic or my own doctor?']
+      },
+      zh: {
+        title: '香港公立急症室，凌晨三點：分流點樣決定邊個先睇',
+        gist: '醫管局 18 間公立醫院嘅急症室，係按病情輕重、唔係按登記先後睇症。分流護士會將每位病人分做五類：危殆、危急、緊急、次緊急、非緊急。',
+        know: [
+          '危殆（第 I 類）毋須等候，即時診治。服務目標：95% 危急（第 II 類）病人 15 分鐘內處理；90% 緊急（第 III 類）病人 30 分鐘內處理。次緊急同非緊急病人要等耐啲（醫管局）。',
+          '符合資格人士每次 400 元；分流為危殆或危急嘅病人豁免收費。非符合資格人士每次 2,100 元（醫管局）。',
+          '分流後、見醫生前離開：可以喺急症室登記後 24 小時內，經「HA Go」或者急症室登記處申請退款——符合資格人士退 350 元，非符合資格人士退 1,850 元（醫管局）。',
+          '唔係緊急情況，醫管局請你去公立或者私家診所。醫管局網上有公布各急症室而家嘅等候時間（醫管局）。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、大量出血、突然手腳無力或者神智不清，或者叫唔醒——即刻打 999',
+          '等緊嗰陣轉差——即刻話畀急症室職員知，唔好靜靜雞走'
+        ],
+        ask: ['有咩情況要返嚟？幾耐之內？', '急症室之後由邊個跟進——家庭醫學診所、專科門診，定係我自己嘅醫生？']
       }
     },
     {
