@@ -29,10 +29,12 @@
   // gov.nt.ca (Northwest Territories, incl. hss.gov.nt.ca). Each was read in a real browser on 2026-12-10.
   // Step 8 (records layer, PEI, Nunavut): gov.bc.ca (Government of British Columbia, Health Gateway), alberta.ca (Government of
   // Alberta, incl. myhealth.alberta.ca), princeedwardisland.ca (Government of PEI / Health PEI), gov.nu.ca (Government of Nunavut).
+  // Step 9 (records gaps): nlhealthservices.ca (Newfoundland and Labrador Health Services, the province's one health authority, like
+  // Alberta Health Services) — it runs MyHealthNL, which moved to MyChart on 29 April 2026, and no current gov.nl.ca page says so.
   var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk', 'chp.gov.hk',
     'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca',
     'ontario.ca', 'saskatchewan.ca', 'gov.mb.ca', 'gnb.ca', 'gov.nl.ca', 'yukon.ca', 'gov.nt.ca',
-    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca'];
+    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca', 'nlhealthservices.ca'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -713,6 +715,58 @@
       }
     },
     {
+      // step 9 (2026-12-10), Canada's specialist referral and its wait: carded only because at least two provinces' own pages explain it
+      // (five did). Each page read that day in a real browser (playwright, headless Chromium): ontario.ca "Wait times to see a specialist
+      // and for surgery"; BC's Surgical Wait Times site (swt.hlth.gov.bc.ca, Ministry of Health): steps to scheduled surgery and the
+      // wait-time definitions; quebec.ca "Consulting a medical specialist" (CRDS); Nova Scotia's wait-times site (waittimes.novascotia.ca);
+      // saskatchewan.ca "Navigating Surgical Care". Alberta's Path to Care page is written for providers and does not explain the wait to a
+      // patient, so Alberta and the other provinces and territories are not named.
+      id: 'ca-specialist-referral', hall: 'lao', checked: '2026-12-10',
+      sources: [
+        { name: 'Government of Ontario — Wait times to see a specialist and for surgery', url: 'https://www.ontario.ca/page/wait-times-see-specialist-and-surgery' },
+        { name: 'Government of British Columbia — Surgical Wait Times: Steps to Scheduled Surgery', url: 'https://swt.hlth.gov.bc.ca/StepsToScheduledSurgery.xhtml' },
+        { name: 'Government of British Columbia — Surgical Wait Times: Wait Time Definitions', url: 'https://swt.hlth.gov.bc.ca/WaitTimeDefinitions.xhtml' },
+        { name: 'Gouvernement du Québec — Consulting a medical specialist', url: 'https://www.quebec.ca/en/health/finding-a-resource/consulting-a-medical-specialist' },
+        { name: 'Government of Nova Scotia — Wait Time Information: Reduce your wait time', url: 'https://waittimes.novascotia.ca/reduce-your-wait-time' },
+        { name: 'Government of Nova Scotia — Wait Time Information: Talk to your primary care provider', url: 'https://waittimes.novascotia.ca/talk-your-primary-care-provider' },
+        { name: 'Government of Saskatchewan — Navigating Surgical Care', url: 'https://www.saskatchewan.ca/residents/health/accessing-health-care-services/surgery/navigating-surgical-care' }
+      ],
+      en: {
+        title: 'Canada: referred to a specialist — how the referral and the wait work, for yourself or a parent',
+        gist: 'In Canada a specialist appointment usually starts with a referral from a family doctor or nurse practitioner. Each referral is given a priority by how urgent it is, and that shapes the wait. While you wait, your family doctor still looks after you: tell them if anything changes, so the referral can be updated.',
+        know: [
+          'Ontario — the province tracks two waits: from the specialist getting your family doctor’s referral to your first appointment, and from the decision to have surgery to the surgery itself. Doctors give each patient a priority from 1 to 4; priority 1 is an emergency and is seen at once. To shorten a wait, ask about a specialist or hospital with a shorter wait, imaging on evenings or weekends, or a cancellation list (Government of Ontario).',
+          'British Columbia — once a surgeon’s office gets your referral, it contacts you to book and gives you an estimate of the wait. If you need surgery, the surgeon sends a booking form to the health authority, which puts you on the surgeon’s waitlist. For adults, five provincial priority levels run from within 2 weeks to within 26 weeks. Tell your surgeon and the health authority about times you cannot have surgery (Government of British Columbia).',
+          'Quebec — see a family doctor first. If they judge it urgent, they make the specialist appointment for you. If not, for the specialties the Service Request Management Centre (CRDS) covers, they send the request there, and the CRDS tells you the date, time, place and specialist; waits run from 3 days to 12 months. For other specialties, the family doctor gives you a prescription and you book the appointment yourself. After a year of waiting, the CRDS may text or call (Axelle) to confirm you still need it; it never asks for personal information or sends links (Gouvernement du Québec).',
+          'Nova Scotia — the province’s wait-times site shows where waits may be shorter; take the numbers to your doctor or nurse practitioner and talk about your referral options. Some specialists offer pooled referrals: you see the next available qualified specialist in the group. If you were referred and have not heard, contact the specialist or clinic. Cancel appointments you cannot keep at least 48 hours ahead (Government of Nova Scotia).',
+          'Saskatchewan — your family doctor or nurse practitioner can refer you to any surgeon in the province, as long as you can arrange your own travel; the Specialist Directory shows surgeons’ estimated waits. A central wait list aims to put those who have waited longest first, with urgent cases given priority. If you are waiting for surgery, the surgical care co-ordinator where you will have it can confirm you are on the list and give an estimated wait (Government of Saskatchewan).',
+          'Other provinces and territories: we did not find an official page explaining the referral and its wait when we checked, so they are not listed here. Ask the doctor who refers you.'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, or someone you cannot wake — call 911 now; do not wait for the specialist appointment',
+          'Your condition changes or gets worse while you wait — tell your family doctor or nurse practitioner so the referral can be updated, or call your provincial nurse line (811 in most provinces)'
+        ],
+        ask: ['How urgent did you mark the referral, and roughly how long is the wait?', 'Is there a specialist or hospital with a shorter wait, and would it suit us?', 'Who looks after us while we wait, and what should make us call before the appointment?']
+      },
+      zh: {
+        title: '加拿大：轉介去專科——轉介同輪候點樣運作，為自己，或者為父母',
+        gist: '喺加拿大，睇專科通常要由家庭醫生或者執業護士轉介開始。每張轉介會按有幾急分優先次序，影響要等幾耐。等候期間，家庭醫生照樣跟進你：有任何變化要話畀佢知，等佢更新轉介。',
+        know: [
+          '安大略省——省政府追蹤兩段輪候：由專科收到家庭醫生轉介到第一次見專科，同由決定做手術到真係做手術。醫生會將每個病人分做第 1 至第 4 優先；第 1 優先係緊急情況，即刻處理。想縮短輪候，可以問有冇輪候較短嘅專科或醫院、晚上或週末做影像檢查，或者登記取消名單（安省政府）。',
+          '卑詩省——外科醫生診所收到轉介之後，會聯絡你約時間，同話你知大約要等幾耐。如果要做手術，外科醫生會將預約表交畀衞生局，衞生局將你放入嗰位醫生嘅輪候名單。成人有五級省級優先次序，由兩星期內到 26 星期內。邊段時間唔可以做手術，要話畀外科醫生同衞生局知（卑詩省政府）。',
+          '魁北克——先睇家庭醫生。佢判斷係急，會親自幫你約專科。唔急嘅話，屬於服務請求分配中心（CRDS）負責嘅專科，佢會將請求交去 CRDS，CRDS 會通知你日期、時間、地點同專科醫生名；輪候由 3 日到 12 個月。其他專科，家庭醫生會開轉介紙畀你，你自己預約。等咗一年之後，CRDS 可能會用短訊或者自動電話（Axelle）確認你仲需要；佢唔會問個人資料，亦唔會傳連結（魁北克政府）。',
+          '新斯科舍省——省政府嘅輪候時間網站列出邊度可能等得短啲；將數字帶去同醫生或者執業護士傾轉介選擇。有啲專科提供合併轉介：你會見到組內下一位有空、合資格嘅專科醫生。轉介咗但未有消息，可以聯絡專科或者診所。去唔到嘅預約，最少提早 48 小時取消（新斯科舍省政府）。',
+          '薩斯喀徹溫省——家庭醫生或者執業護士可以轉介你去省內任何一位外科醫生，只要你自己安排交通；Specialist Directory 列出各外科醫生嘅預計輪候。中央輪候名單以等得最耐嘅人優先為目標，急症會優先處理。等緊手術嘅話，做手術嗰區嘅手術護理協調員可以確認你喺名單上，同話你知預計要等幾耐（薩省政府）。',
+          '其他省份同地區：我哋核對嗰陣搵唔到解釋轉介同輪候嘅官方網頁，所以呢度冇列出。請問幫你轉介嘅醫生。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清，或者叫唔醒——即刻打 911，唔好等專科預約',
+          '等候期間病情有變或者轉差——話畀家庭醫生或者執業護士知，等佢更新轉介；或者打你所屬省份嘅護士熱線（大部分省份係 811）'
+        ],
+        ask: ['轉介標咗幾急？大約要等幾耐？', '有冇輪候較短嘅專科或者醫院？適唔適合我哋？', '等候期間邊個跟進我哋？咩情況要喺預約之前打電話？']
+      }
+    },
+    {
       // step 8 (2026-12-10), Canada's records layer (the third part of decision 3's "referral / waitlist / records"): how a person sees
       // their own test results and records, one line per province, each read that day in a real browser from the province's own page.
       // Ontario's page describes OLIS (for providers), not a patient portal, and the card says only that. Manitoba, PEI and the
@@ -725,23 +779,32 @@
         { name: 'Gouvernement du Québec — Carnet santé Québec : délais d’accès aux résultats revus (1 December 2026)', url: 'https://www.quebec.ca/nouvelles/actualites/details/carnet-sante-quebecnbsp-delais-dacces-aux-resultats-de-tests-de-laboratoires-revus' },
         { name: 'Government of Ontario — Ontario Laboratories Information System (OLIS)', url: 'https://www.ontario.ca/page/ontario-laboratories-information-system-olis' },
         { name: 'Government of Nova Scotia — Lab Results Now Available Sooner Through YourHealthNS (25 June 2026)', url: 'https://news.novascotia.ca/en/2026/06/25/lab-results-now-available-sooner-through-yourhealthns' },
-        { name: 'Government of Saskatchewan — MySaskHealthRecord Mobile App Now Available', url: 'https://www.saskatchewan.ca/government/news-and-media/2023/may/03/mysaskhealthrecord-mobile-app-now-available' },
+        { name: 'Government of Saskatchewan — Surgical Procedure Information Added to MySaskHealthRecord (26 March 2024)', url: 'https://www.saskatchewan.ca/government/news-and-media/2024/march/26/surgical-procedure-information-added-to-mysaskhealthrecord' },
         { name: 'Government of New Brunswick — MyHealthNB', url: 'https://myhealth.gnb.ca/s/?language=en_US' },
-        { name: 'Government of Newfoundland and Labrador — Provincial Government Launches the Personal Health Record', url: 'https://www.gov.nl.ca/releases/2024/health/0117n03/' }
+        { name: 'Government of Newfoundland and Labrador — Provincial Government Launches the Personal Health Record', url: 'https://www.gov.nl.ca/releases/2024/health/0117n03/' },
+        { name: 'NL Health Services — NL Health Services Launches Enhanced MyHealthNL Web Portal (29 April 2026)', url: 'https://nlhealthservices.ca/news/nl-health-services-launches-enhanced-myhealthnl-web-portal/' },
+        { name: 'Manitoba Health — The Personal Health Information Act: Information for the Public', url: 'https://www.gov.mb.ca/health/phia/public.html' },
+        { name: 'Government of Prince Edward Island — Request to Access or Disclose Personal Health Information', url: 'https://services.princeedwardisland.ca/en/service/request-access-or-disclose-personal-health-information' },
+        { name: 'Government of Yukon — Find out how we protect your health information (How to request your health information)', url: 'https://yukon.ca/en/healthprivacy' },
+        { name: 'Government of the Northwest Territories (Health and Social Services) — Accessing or Correcting Personal Health Information', url: 'https://www.hss.gov.nt.ca/en/services/accessing-correcting-personal-health-information' }
       ],
       en: {
         title: 'Canada: see your own test results and health records online — province by province',
-        gist: 'Most provinces run an official online record where you can see your own lab results and other records once you prove who you are. A result marked out of range is not a diagnosis: ranges differ between labs, and the clinician who ordered the test is the one to explain it. A portal is not a way to get help: if you feel unwell, do not wait for a result to appear.',
+        gist: 'Most provinces run an official online record where you can see your own lab results and other records once you prove who you are. A result marked out of range is not a diagnosis: ranges differ between labs, and the clinician who ordered the test is the one to explain it. Where there is no online record, you still have a right to ask for a copy of your records. A portal is not a way to get help: if you feel unwell, do not wait for a result to appear.',
         know: [
           'British Columbia — Health Gateway (healthgateway.gov.bc.ca, or the app): log in with the BC Services Card app or a BC Token. Lab results for tests done in B.C. go back to 2020; most appear about 2 to 3 days after the test, and pathology such as a tissue biopsy within a few weeks, so your provider can review them first. Imaging reports from health authority facilities since September 2023 appear about 10 to 14 days after; medications, immunizations and visits are there too (Government of British Columbia).',
           'Alberta — MyHealth Alberta Account, signed in with your Alberta.ca Account: My Personal Records shows immunizations, medications and lab results; MyChart shows records and upcoming appointments at facilities using Connect Care. A parent or guardian can request access to a child’s record (Government of Alberta).',
           'Quebec — Québec Health Booklet (Carnet santé Québec): free, for people 14 or over with a health insurance card; children under 14 are in their parents’ record. It shows lab results, imaging reports, pharmacy medications and which health workers have consulted your information, and you can give someone you trust access. Since 1 December 2026, lab results show without delay; pathology, cytology and imaging after 7 days (Gouvernement du Québec).',
           'Ontario — the province’s page describes OLIS, which lets your health care providers see your lab results from hospitals and community labs; it does not describe a portal for patients, so ask the hospital or lab that did your test how to see your own results. You can withdraw consent for providers who did not order a test to see it through OLIS: ServiceOntario 1‑800‑291‑1405 (Government of Ontario).',
           'Nova Scotia — YourHealthNS app: since 25 June 2026, some lab results, mainly blood and urine tests, appear within 24 hours of processing; imaging reports 14 days after they are verified (Government of Nova Scotia).',
-          'Saskatchewan — MySaskHealthRecord (website or app; register at eHealthsask.ca/MySaskHealthRecord): laboratory test results, medical imaging reports, immunization, prescription and clinical visit history (Government of Saskatchewan).',
+          'Saskatchewan — MySaskHealthRecord (website or app): lab test results, medical imaging reports, immunization, prescription and clinical visit history, and since March 2024 your upcoming surgeries and surgical procedures from 2018 on. To register you must be 14 or older, with a valid SGI driver’s licence or SGI photo ID, an active Saskatchewan health card and an email address; register at ehealthsask.ca/mysaskhealthrecord (Government of Saskatchewan).',
           'New Brunswick — MyHealthNB: lab results, medications, immunization records and imaging reports. To register, get a code at any Service New Brunswick centre, or at your next blood test or imaging appointment at a Horizon or Vitalité facility (Government of New Brunswick).',
-          'Newfoundland and Labrador — the personal health record, launched in 2024 through MyGovNL for people 16 and over: laboratory results, dispensed medications, radiology reports and allergies; you can allow family members access (Government of Newfoundland and Labrador).',
-          'Manitoba, Prince Edward Island, Yukon, the Northwest Territories and Nunavut: we did not find an official page on seeing your own records when we checked, so they are not listed here. Ask your clinic or your provincial or territorial health department.'
+          'Newfoundland and Labrador — MyHealthNL, the personal health record launched in 2024, has run on MyChart since 29 April 2026: MyHealthNL.ca, MyGovNL, or the MyChart app choosing NL Health Services. Lab results and imaging reports appear as they become available, sometimes before your provider has reviewed them, with clinic notes, referral information and dispensed medications. Sign in with MyGovNL or an activation code from an NL Health Services visit; people 16 and over can get proxy access to a family member’s record, with permission. Help: 1‑833‑961‑3750 (NL Health Services; Government of Newfoundland and Labrador).',
+          'Manitoba — there is no central place where all your records are kept: each hospital, clinic or other trustee keeps its own, so ask the facility that cared for you. Under The Personal Health Information Act it must answer within 24 hours about a hospital in-patient’s current care, 72 hours about other current care, and 30 days otherwise. What Manitoba Health itself holds, such as prescription history, you request with its PHI Access Request Form (Manitoba Health).',
+          'Prince Edward Island — ask for your records with the online Request to Access or Disclose Personal Health Information form (services.princeedwardisland.ca), choosing the Health PEI hospital or facility it relates to. Privacy questions: healthpei.ca/yourprivacy, or your health care provider (Government of Prince Edward Island).',
+          'Yukon — you have a right to review or get a copy of your health information from Health and Social Services: send its records application to the Access to Information Office, in person by appointment or by mail. Questions: healthaccess@yukon.ca, 867‑667‑5919 (Government of Yukon).',
+          'Northwest Territories — fill in the Request to Access or Correct Your Health Information form (also at hospitals, health clinics and health centres) with two pieces of government ID, one with your photo; no fee if the cost is under $100. Help: Office of Client Experience, 1‑855‑846‑9601 (Government of the Northwest Territories).',
+          'Nunavut: we did not find an official page on seeing your own records when we checked, so it is not listed here. Ask your community health centre or the Department of Health.'
         ],
         flags: [
           'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, or someone you cannot wake — call 911 now; do not wait for a result or a portal',
@@ -751,17 +814,21 @@
       },
       zh: {
         title: '加拿大：網上睇自己嘅檢驗結果同健康紀錄——逐個省份講',
-        gist: '大部分省份都有官方網上紀錄，證明咗身份之後，可以睇自己嘅化驗結果同其他紀錄。結果標住「超出範圍」唔等於診斷：每間化驗所嘅範圍唔同，要由安排檢驗嘅醫護人員解釋。網上紀錄唔係求助途徑：覺得唔舒服，唔好等結果出咗先算。',
+        gist: '大部分省份都有官方網上紀錄，證明咗身份之後，可以睇自己嘅化驗結果同其他紀錄。結果標住「超出範圍」唔等於診斷：每間化驗所嘅範圍唔同，要由安排檢驗嘅醫護人員解釋。冇網上紀錄嘅地方，你仍然有權申請自己紀錄嘅副本。網上紀錄唔係求助途徑：覺得唔舒服，唔好等結果出咗先算。',
         know: [
           '卑詩省——Health Gateway（healthgateway.gov.bc.ca 或者 app）：用 BC Services Card app 或者 BC Token 登入。喺卑詩省做嘅化驗結果最早去到 2020 年；大部分喺檢驗後大約 2 至 3 日出，組織活檢等病理結果要幾個星期，等醫護人員先睇過。2023 年 9 月起喺衞生局設施做嘅影像報告，大約 10 至 14 日後出；亦有藥物、疫苗同求診紀錄（卑詩省政府）。',
           '亞省——MyHealth Alberta Account，用 Alberta.ca Account 登入：My Personal Records 有疫苗、藥物同化驗結果；MyChart 有用 Connect Care 嘅設施嘅紀錄同預約。家長或者監護人可以申請睇子女嘅紀錄（亞省政府）。',
           '魁北克——Québec Health Booklet（Carnet santé Québec）：免費，14 歲或以上、有健康保險卡嘅人可以用；14 歲以下嘅紀錄喺父母嘅帳戶入面。有化驗結果、影像報告、藥房藥物，同邊啲醫護人員睇過你嘅資料；亦可以授權你信任嘅人睇。2026 年 12 月 1 日起，化驗結果即時睇到；病理、細胞學同影像報告要等 7 日（魁北克政府）。',
           '安大略省——省政府網頁講嘅係 OLIS，畀你嘅醫護人員睇到醫院同社區化驗所嘅化驗結果；網頁冇講病人用嘅網上平台，所以要問幫你做檢驗嘅醫院或者化驗所點樣睇自己嘅結果。你可以撤回同意，唔畀冇安排檢驗嘅醫護人員經 OLIS 睇：ServiceOntario 1‑800‑291‑1405（安省政府）。',
           '新斯科舍省——YourHealthNS app：2026 年 6 月 25 日起，部分化驗結果（主要係驗血同驗尿）處理後 24 小時內出；影像報告核實後 14 日出（新斯科舍省政府）。',
-          '薩斯喀徹溫省——MySaskHealthRecord（網站或者 app；喺 eHealthsask.ca/MySaskHealthRecord 登記）：化驗結果、醫學影像報告、疫苗、處方同求診紀錄（薩省政府）。',
+          '薩斯喀徹溫省——MySaskHealthRecord（網站或者 app）：化驗結果、醫學影像報告、疫苗、處方同求診紀錄；2024 年 3 月起亦有即將進行嘅手術，同 2018 年起做過嘅手術。登記要 14 歲或以上、有有效嘅 SGI 駕駛執照或 SGI 相片身份證、有效嘅薩省健康卡同電郵地址；喺 ehealthsask.ca/mysaskhealthrecord 登記（薩省政府）。',
           '紐賓士域省——MyHealthNB：化驗結果、藥物、疫苗紀錄同影像報告。登記要先攞登記碼：去任何一間 Service New Brunswick 中心，或者下次喺 Horizon 或 Vitalité 設施驗血、照影像嗰陣攞（紐賓士域省政府）。',
-          '紐芬蘭與拉布拉多省——個人健康紀錄，2024 年經 MyGovNL 推出，16 歲或以上可以用：化驗結果、已配藥物、放射報告同過敏紀錄；可以授權家人睇（紐芬蘭與拉布拉多省政府）。',
-          '緬尼托巴省、愛德華王子島、育空、西北地區同努納武特：我哋核對嗰陣搵唔到講點樣睇自己紀錄嘅官方網頁，所以呢度冇列出。請問你嘅診所，或者所屬省或地區嘅衞生部門。'
+          '紐芬蘭與拉布拉多省——MyHealthNL，即 2024 年推出嘅個人健康紀錄，2026 年 4 月 29 日起改用 MyChart：經 MyHealthNL.ca、MyGovNL，或者喺 MyChart app 揀 NL Health Services。化驗結果同影像報告一出就睇到，有時醫護人員未睇過已經出；亦有診所筆記、轉介資料同已配藥物。用 MyGovNL 或者 NL Health Services 求診時收到嘅啟用碼登入；16 歲或以上，經同意可以代理睇家人嘅紀錄。查詢：1‑833‑961‑3750（NL Health Services；紐芬蘭與拉布拉多省政府）。',
+          '緬尼托巴省——冇一個中央地方存放你所有紀錄：每間醫院、診所或者其他受託機構各自保存，所以要直接問照顧過你嘅機構。根據《個人健康資料法》（PHIA），關於醫院住院病人現時護理要 24 小時內回覆，其他現時護理 72 小時內，其餘 30 日內。緬省衞生廳自己持有嘅資料（例如處方紀錄），用佢嘅 PHI Access Request Form 申請（緬省衞生廳）。',
+          '愛德華王子島——喺網上填 Request to Access or Disclose Personal Health Information 表格（services.princeedwardisland.ca），揀返相關嘅 Health PEI 醫院或者設施。私隱問題：healthpei.ca/yourprivacy，或者問你嘅醫護人員（愛德華王子島政府）。',
+          '育空——你有權查閱或者索取衞生及社會服務部持有嘅健康資料副本：將紀錄申請表交去資訊查閱辦公室，親身（要預約）或者郵寄。查詢：healthaccess@yukon.ca、867‑667‑5919（育空政府）。',
+          '西北地區——填 Request to Access or Correct Your Health Information 表格（醫院、診所同健康中心都有），附兩份政府身份證明文件，其中一份要有相；費用低於 100 元就唔收錢。查詢：Office of Client Experience，1‑855‑846‑9601（西北地區政府）。',
+          '努納武特：我哋核對嗰陣搵唔到講點樣睇自己紀錄嘅官方網頁，所以呢度冇列出。請問你嘅社區健康中心，或者衞生部。'
         ],
         flags: [
           '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清，或者叫唔醒——即刻打 911，唔好等結果或者網上紀錄',
