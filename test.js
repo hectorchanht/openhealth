@@ -137,7 +137,7 @@ ok(['British Columbia', 'Alberta', 'Quebec', 'Nova Scotia'].every(p => caEn.incl
 ok(/24 hours a day, 7 days a week/.test(caEn) && /5 pm to 9 am/.test(caEn) && /130 languages/.test(caEn) && /130 種語言/.test(caZh), 'Canada 811 card: HealthLink BC — nurses 24/7, pharmacists 5 pm–9 am, 130+ languages');
 ok(/240 languages/.test(caEn) && /240 種語言/.test(caZh), 'Canada 811 card: Alberta Health Link — 240+ languages');
 ok(/365 days a year/.test(caEn) && /Cree Territory of James Bay or Nunavik/.test(caEn) && /365 日/.test(caZh) && /Nunavik/.test(caZh), 'Canada 811 card: Info-Santé — 24h / 365 days, not in Cree Territory of James Bay or Nunavik');
-ok(/125 languages including Cantonese/.test(caEn) && /廣東話/.test(caZh) && /7-1-1/.test(caEn), 'Canada 811 card: Nova Scotia — 125+ languages incl. Cantonese, TTY 7-1-1');
+ok(/125 languages including Cantonese/.test(caEn) && /廣東話/.test(caZh) && /7‑1‑1/.test(caEn), 'Canada 811 card: Nova Scotia — 125+ languages incl. Cantonese, TTY 7-1-1');
 ok(!/Ontario|Manitoba|Nunavut/.test(caEn), 'Canada 811 card: names no province whose official page was not re-checked');
 [['https://www.hkfsd.gov.hk/eng/', 'https://hkfsd.gov.hk.example/x'], ['https://www.healthlinkbc.ca/x', 'https://healthlinkbc.ca.evil.example/x'], ['https://www.albertahealthservices.ca/x', 'https://albertahealthservices.ca-help.example/x'],
  ['https://www.quebec.ca/en/x', 'https://notquebec.ca/x'], ['https://811.novascotia.ca/', 'https://novascotia.ca.example/x']].forEach(([good, bad]) =>

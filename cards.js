@@ -592,10 +592,10 @@
         title: 'Canada at night: call 811 to talk to a nurse before the emergency department',
         gist: 'In much of Canada, dialling 811 reaches a nurse who can assess your symptoms and tell you whether to care for yourself at home, see a clinic, or go in now. Each province runs its own line, so the details differ. 811 is not for emergencies: call 911.',
         know: [
-          'British Columbia — HealthLink BC 8-1-1, part of the Ministry of Health: free, for everyone in B.C. Nurses answer 24 hours a day, 7 days a week; pharmacists from 5 pm to 9 am; translation in over 130 languages (HealthLink BC).',
+          'British Columbia — HealthLink BC 8‑1‑1, part of the Ministry of Health: free, for everyone in B.C. Nurses answer 24 hours a day, 7 days a week; pharmacists from 5 pm to 9 am; translation in over 130 languages (HealthLink BC).',
           'Alberta — Health Link 811: advice from a registered nurse 24/7, who asks questions, assesses symptoms and decides the best care for you; support in more than 240 languages (Alberta Health Services).',
           'Quebec — Info-Santé 811 (option 1): free and confidential, a nurse 24 hours a day, 365 days a year; service in English on request. Not available in the Cree Territory of James Bay or Nunavik (Gouvernement du Québec).',
-          'Nova Scotia — 811: advice from a registered nurse, in over 125 languages including Cantonese; TTY 7-1-1 for people who are hearing impaired (Nova Scotia 811). Other provinces: check your provincial health ministry’s own page.'
+          'Nova Scotia — 811: advice from a registered nurse, in over 125 languages including Cantonese; TTY 7‑1‑1 for people who are hearing impaired (Nova Scotia 811). Other provinces: check your provincial health ministry’s own page.'
         ],
         flags: [
           'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, a fit, or someone you cannot wake — call 911 now, not 811',
@@ -610,7 +610,7 @@
           '卑詩省——HealthLink BC 8-1-1，屬省衞生廳：免費，卑詩省所有人都可以打。護士一星期 7 日、每日 24 小時接聽；藥劑師由下午 5 點到朝早 9 點；有超過 130 種語言傳譯（HealthLink BC）。',
           '亞省——Health Link 811：註冊護士 24/7 提供意見，會問問題、評估徵狀，決定你最適合嘅照顧；支援超過 240 種語言（亞省衞生服務局）。',
           '魁北克——Info-Santé 811（選項 1）：免費、保密，護士全年 365 日、每日 24 小時接聽；可以要求英文服務。James Bay 克里族地區同 Nunavik 冇呢個服務（魁北克政府）。',
-          '新斯科舍省——811：註冊護士提供意見，有超過 125 種語言，包括廣東話；聽障人士可以打 TTY 7-1-1（Nova Scotia 811）。其他省份：睇你所屬省衞生廳嘅官方網頁。'
+          '新斯科舍省——811：註冊護士提供意見，有超過 125 種語言，包括廣東話；聽障人士可以打 TTY 7‑1‑1（Nova Scotia 811）。其他省份：睇你所屬省衞生廳嘅官方網頁。'
         ],
         flags: [
           '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清、抽筋，或者叫唔醒——即刻打 911，唔係 811',
