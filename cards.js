@@ -731,6 +731,13 @@
       // Prince Edward Island (its wait-times page served the Radware bot wall; not got around), Yukon and the Northwest Territories
       // (only provider-facing referral forms found) and Nunavut (no page found; gov.nu.ca returned 403 to the browser).
       // Quebec re-checked: the page (still "Last update: March 28, 2023") lists 26 CRDS specialties, not three.
+      // step 11 (2026-12-10), two territories, each only from its own patient-facing document: the Northwest Territories — HSS's
+      // "Accessing Medical Travel Supports in the NWT" quick guide (PDF, April 2026; referral to the nearest place with the care, the
+      // provider's Medical Travel Benefit Application Form for prior approval, each follow-up approved separately, 60-day appeal);
+      // Nunavut — the Department of Health's Medical Travel Policy provisions for clients (PDF, January 2024; a valid referral from a
+      // Nunavut practitioner, the nearest approved centre, Health as payer of last resort, the client travel agreement). Still not named:
+      // New Brunswick (www1.gnb.ca/0217/SurgicalWaitTimes, Cloudflare 522 again), Prince Edward Island (Radware bot wall again) and
+      // Yukon (yukon.ca's medical-travel pages served a Cloudflare bot check to the browser; not got around).
       id: 'ca-specialist-referral', hall: 'lao', checked: '2026-12-10',
       sources: [
         { name: 'Government of Ontario — Wait times to see a specialist and for surgery', url: 'https://www.ontario.ca/page/wait-times-see-specialist-and-surgery' },
@@ -742,7 +749,9 @@
         { name: 'Government of Saskatchewan — Navigating Surgical Care', url: 'https://www.saskatchewan.ca/residents/health/accessing-health-care-services/surgery/navigating-surgical-care' },
         { name: 'Primary Care Alberta — Facilitated Access to Specialized Treatment (FAST) Program', url: 'https://www.primarycarealberta.ca/page14225.aspx' },
         { name: 'Manitoba Health — Wait Times in Manitoba (wait time dashboard)', url: 'https://gov.mb.ca/health/dsrecovery/progress.html' },
-        { name: 'NL Health Services — NL Health Services Expands Central Intake Model to Reduce Wait Times for Orthopedic and Cataract Surgeries (26 August 2025)', url: 'https://nlhealthservices.ca/news/nl-health-services-expands-central-intake-model-to-reduce-wait-times-for-orthopedic-and-cataract-surgeries/' }
+        { name: 'NL Health Services — NL Health Services Expands Central Intake Model to Reduce Wait Times for Orthopedic and Cataract Surgeries (26 August 2025)', url: 'https://nlhealthservices.ca/news/nl-health-services-expands-central-intake-model-to-reduce-wait-times-for-orthopedic-and-cataract-surgeries/' },
+        { name: 'Government of the Northwest Territories, Health and Social Services — Accessing Medical Travel Supports in the NWT: Quick Guide (April 2026)', url: 'https://www.hss.gov.nt.ca/sites/hss/files/resources/quick-guide-accessing-medical-travel-supports-nwt.pdf' },
+        { name: 'Government of Nunavut, Department of Health — Medical Travel Policy: Medical Travel Clients (January 2024)', url: 'https://www.gov.nu.ca/sites/default/files/documents/2024-01/Medical%20Travel%20Clients%20-%20ENG.pdf' }
       ],
       en: {
         title: 'Canada: referred to a specialist — how the referral and the wait work, for yourself or a parent',
@@ -756,6 +765,8 @@
           'Alberta — for some surgical specialties, such as general surgery, orthopedic surgery, urology and ear, nose and throat (otolaryngology), your family doctor’s referral goes to FAST, a central intake program run by Primary Care Alberta that aims to get you to the right specialist, in the right place, at the right time; in some areas it may direct you to a specialist outside where you live. Questions while you wait go to your family doctor or the doctor who referred you. To check the status of a referral already sent, call FAST at 1‑833‑553‑3278, Monday to Friday 7:30 a.m. to 3:45 p.m. (8 a.m. to 4:15 p.m. in the Central area) (Primary Care Alberta).',
           'Manitoba — the province names two waits: “wait 1”, for the specialist consultation, and “wait 2”, from the specialist’s assessment to the surgery or test. Its online dashboard shows wait 2 for select services — median weeks and how many are waiting, by site — but not wait 1. Emergencies are not put on a wait list. Waits vary from one specialist and facility to another; newer specialists, for example, may have shorter lists (Manitoba Health).',
           'Newfoundland and Labrador — for cataract surgery and hip and knee replacement, NL Health Services runs central intake: your primary care provider’s referral goes to one waitlist, where you are triaged by urgency and matched with the next available surgeon in your zone, instead of waiting on one surgeon’s list. Central intake began for eye surgery in February 2025 and for orthopedics in May 2025. For other specialties, ask the doctor who refers you (NL Health Services).',
+          'Northwest Territories — if the care you need is not in your community, your health care provider refers you to the nearest place that offers it. First check which coverage applies to you (for example Non-Insured Health Benefits, Métis Health Benefits, Extended Health Benefits, your employer or private insurance). If the NTHSSA Medical Travel Office coordinates your travel, your provider sends it a Medical Travel Benefit Application Form for approval before you go, and each follow-up appointment needs its own approval. If a request is refused, you can appeal within 60 days (NWT Health and Social Services).',
+          'Nunavut — care that is not available in your home community is reached by medical travel. It needs a valid referral from a Nunavut practitioner and you must be registered, or eligible to register, with the Nunavut Health Care Plan; it takes you to the nearest approved centre. The Department of Health pays last: insurance through your employer or another program is used first. You sign a client travel agreement before travel is arranged, and you are expected to attend all your appointments (Government of Nunavut).',
           'Other provinces and territories: we did not find an official page explaining the referral and its wait when we checked, so they are not listed here. Ask the doctor who refers you.'
         ],
         flags: [
@@ -776,6 +787,8 @@
           '亞省——部分外科專科，例如普通外科、骨科、泌尿科同耳鼻喉科，家庭醫生嘅轉介會交去 FAST：Primary Care Alberta 營運嘅中央接收計劃，目標係令你喺啱嘅時間、啱嘅地方見到啱嘅專科；有啲地區可能會安排你去居住地以外嘅專科。等候期間有疑問，問家庭醫生或者幫你轉介嘅醫生。想查已經交出嘅轉介進度，打 FAST 1‑833‑553‑3278，星期一至五上午 7:30 至下午 3:45（中部地區上午 8 時至下午 4:15）（Primary Care Alberta）。',
           '緬尼托巴省——省政府講明有兩段輪候：「wait 1」係等見專科，「wait 2」係由專科評估到做手術或者檢查。網上儀表板顯示部分服務嘅 wait 2——按地點列出輪候週數中位數同輪候人數——但冇 wait 1。緊急病人唔會放入輪候名單。每位專科、每間設施嘅輪候都唔同，例如新執業嘅專科醫生輪候名單可能較短（緬省衞生廳）。',
           '紐芬蘭與拉布拉多省——白內障手術同髖關節、膝關節置換，NL Health Services 用中央接收：基層醫護人員嘅轉介交去同一張輪候名單，按緊急程度分流，再配對你所屬地區下一位有空嘅外科醫生，唔使困喺單一醫生嘅名單。眼科手術 2025 年 2 月、骨科 2025 年 5 月開始用中央接收。其他專科，問幫你轉介嘅醫生（NL Health Services）。',
+          '西北地區——你需要嘅醫療喺你社區冇，醫護人員會轉介你去最近有呢項服務嘅地方。先確認你屬邊種保障（例如 Non-Insured Health Benefits、Métis Health Benefits、Extended Health Benefits、僱主或者私人保險）。如果由 NTHSSA Medical Travel Office 安排行程，醫護人員要喺出發前交 Medical Travel Benefit Application Form 畀佢批核；每次覆診都要另外批核。申請被拒，可以喺 60 日內上訴（西北地區衞生及社會服務部）。',
+          '努納武特——你社區冇嘅醫療服務，要靠醫療交通（medical travel）去。條件係有努納武特醫護人員發出嘅有效轉介，同已經登記（或者合資格登記）努納武特醫療保健計劃；目的地係最近嘅認可中心。衞生廳最後先付錢：有僱主或者其他計劃嘅保障，要先用。安排行程之前要簽客戶旅程協議，亦要出席所有預約（努納武特政府）。',
           '其他省份同地區：我哋核對嗰陣搵唔到解釋轉介同輪候嘅官方網頁，所以呢度冇列出。請問幫你轉介嘅醫生。'
         ],
         flags: [
