@@ -4,7 +4,8 @@
  *  - every card has red flags ("get help now if") and questions to ask a clinician;
  *  - every card is sourced (https, from a listed health authority) and dated; a card whose
  *    `checked` date is older than REVIEW_DAYS is stale, and stale cards are defects;
- *  - no dosing: cards never tell a person how much of a medicine to take.
+ *  - no dosing: cards never tell a person how much of a medicine to take;
+ *  - a clinician review is shown only from a complete record (name, MCHK reg. no., date, version read).
  * Drafted from OpenTeacher content pack v1 (openteacher/source/content-packs/openhealth/content-pack-v1.md),
  * re-checked against the live sources on 2026-12-06 (see README for corrections).
  * Plain script, no build, no dependencies. Exposes window.OpenHealthCards and module.exports.
@@ -16,7 +17,14 @@
   var EMERGENCY = { en: 'Emergency: Hong Kong 999 · Canada 911', zh: '緊急求助：香港 999 · 加拿大 911' };
 
   // Hosts whose pages count as a source. Subdomains count too.
-  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk'];
+  // ha.org.hk = Hong Kong Hospital Authority (runs the public hospitals and clinics), added step 3 for system cards.
+  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk'];
+
+  // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
+  // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
+  // (the card's `checked` date at review time). A card edited after review shows as awaiting re-review.
+  // Until a real reviewer signs, no card carries `review`, and every card says it is not yet reviewed.
+  // Shape: review: { by: 'Dr Chan Tai Man', reg: 'M12345', date: 'YYYY-MM-DD', version: '<checked date read>' }
 
   var HALLS = [
     { id: 'sheng', zh: '生', en: 'Birth' },
@@ -182,6 +190,43 @@
       }
     },
     {
+      id: 'hk-specialist-referral', hall: 'lao', checked: '2026-12-10',
+      sources: [
+        { name: 'Hospital Authority (HK) — Specialist Out-patient Clinics', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10053&Lang=ENG' },
+        { name: 'Hospital Authority (HK) — Triage Arrangements of Specialist Out-patient Clinics', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=214169&Lang=ENG' }
+      ],
+      en: {
+        title: 'Hong Kong public specialist clinics: how a referral and the wait work, for a parent you care for',
+        gist: 'In Hong Kong, a public specialist (SOPC) appointment starts with a referral letter from a doctor. The clinic sorts each new referral by how urgent it looks, which sets how long the wait is.',
+        know: [
+          'Start with a Family Medicine Clinic or a private family doctor; they refer on if a specialist is needed. To book, bring the HK Identity Card (or other valid ID), a referral letter from a local registered doctor issued in the last three months, and the home address (Hospital Authority).',
+          'Many specialties take new-case bookings in the HA Go app (“BookHA”). At the first visit, bring ID plus any test reports and X-ray films (Hospital Authority).',
+          'A nurse, then a specialist, reads each referral and sorts it: urgent (Priority 1), semi-urgent (Priority 2) or stable (Routine). Urgent and semi-urgent cases are seen within about 2 weeks and 8 weeks, as far as possible; Routine waits longer (Hospital Authority).',
+          'The category depends on what the referral letter and reports show, so a clear letter matters. Waiting times differ by clinic and are published on the Hospital Authority website.'
+        ],
+        flags: [
+          'Their condition turns acute while waiting — go to an Accident and Emergency department now; do not wait for the appointment',
+          'Their condition is getting worse but is not an emergency — call the specialist clinic and ask for an earlier appointment'
+        ],
+        ask: ['What does the referral letter say, and does it include the test results the specialist will need?', 'If things get worse while we wait, which signs mean call the clinic and which mean go to A&E?']
+      },
+      zh: {
+        title: '香港公立專科門診：幫屋企長者轉介同輪候，點樣運作',
+        gist: '喺香港，公立專科門診（SOPC）新症要由醫生轉介信開始。診所會按轉介睇落有幾急嚟分流，分流決定要等幾耐。',
+        know: [
+          '先睇家庭醫學診所或者私家／家庭醫生，有需要佢哋會轉介。預約要帶香港身份證（或有效身份證明文件）、本地註冊醫生最近三個月內簽發嘅轉介信，同住址資料（醫管局）。',
+          '好多專科可以用「HA Go」入面嘅「預約通」申請新症。第一次覆診帶身份證明文件，有檢驗報告同 X 光片都一併帶埋（醫管局）。',
+          '新症轉介先由護士、再由專科醫生睇，分做：緊急（第一優先類別）、半緊急（第二優先類別）、穩定（例行類別）。緊急同半緊急會盡量喺兩星期同八星期內安排睇；例行類別要等耐啲（醫管局）。',
+          '分到邊類，睇轉介信同報告寫咗咩，所以轉介信寫得清楚好重要。各診所輪候時間唔同，醫管局網站有公佈。'
+        ],
+        flags: [
+          '等緊期間病情變急——即刻去急症室，唔好等覆診',
+          '病情轉差但未至於緊急——打去專科門診，要求提早約見'
+        ],
+        ask: ['轉介信寫咗啲咩？有冇附埋專科醫生需要嘅檢驗結果？', '等緊期間如果差咗，咩情況打去診所、咩情況去急症室？']
+      }
+    },
+    {
       id: 'blood-pressure', hall: 'bing', checked: '2026-12-06',
       sources: [
         { name: 'WHO — First WHO report on hypertension (2023)', url: 'https://www.who.int/en/news/item/19-09-2023-first-who-report-details-devastating-impact-of-hypertension-and-ways-to-stop-it' },
@@ -327,8 +372,12 @@
   ];
 
   var UI = {
-    en: { know: 'What to know', flags: 'Get help now if', ask: 'Questions to ask', source: 'Source', checked: 'Checked', link: 'Link to this card', review: 'Not yet reviewed by a clinician — that review route is roadmap step 3.' },
-    zh: { know: '要知嘅嘢', flags: '有以下情況，即刻求醫', ask: '可以問醫生', source: '來源', checked: '核對日期', link: '連結到呢張卡', review: '暫時未經臨床醫生覆核——覆核路線係路線圖第 3 步。' }
+    en: { know: 'What to know', flags: 'Get help now if', ask: 'Questions to ask', source: 'Source', checked: 'Checked', link: 'Link to this card', review: 'Not yet reviewed by a clinician. Each card will be reviewed by a named volunteer doctor, shown here with their Medical Council of Hong Kong registration number and the date; no reviewer has signed yet.',
+      reviewed: 'Reviewed by {by} (Medical Council of Hong Kong reg. no. {reg}) on {date}, for the version checked {version}.',
+      outdated: 'Reviewed by {by} (Medical Council of Hong Kong reg. no. {reg}) on {date}, for the version checked {version}. This card has changed since, and awaits re-review.' },
+    zh: { know: '要知嘅嘢', flags: '有以下情況，即刻求醫', ask: '可以問醫生', source: '來源', checked: '核對日期', link: '連結到呢張卡', review: '暫時未經臨床醫生覆核。每張卡將由一位具名義務醫生覆核，呢度會列出佢嘅名、香港醫務委員會註冊編號同覆核日期；暫時未有醫生簽署。',
+      reviewed: '由 {by}（香港醫務委員會註冊編號 {reg}）於 {date} 覆核，覆核版本為 {version} 核對版。',
+      outdated: '由 {by}（香港醫務委員會註冊編號 {reg}）於 {date} 覆核 {version} 核對版；之後張卡改過，等緊再覆核。' }
   };
 
   function esc(s) {
@@ -347,6 +396,27 @@
   }
 
   function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)); }
+
+  // A review record must name a real, checkable reviewer: name, Medical Council of HK registration number
+  // (letter prefix + digits, e.g. M12345), review date (not in the future) and the version read (a `checked` date
+  // on or before the review date). A partial record is a defect, never shown as a review.
+  function reviewProblems(r, now) {
+    var p = [];
+    if (!r || typeof r !== 'object') return ['must be an object'];
+    if (typeof r.by !== 'string' || r.by.trim().length < 3) p.push('by must name the reviewer');
+    if (typeof r.reg !== 'string' || !/^[A-Z]{1,2}\d{3,6}$/.test(r.reg)) p.push('reg must be a Medical Council of Hong Kong registration number, e.g. M12345');
+    if (!validDate(r.date)) p.push('date must be YYYY-MM-DD');
+    else if (now && Date.parse(r.date) > now.getTime()) p.push('date is in the future');
+    if (!validDate(r.version)) p.push('version must be the checked date that was reviewed');
+    else if (validDate(r.date) && Date.parse(r.version) > Date.parse(r.date)) p.push('version is newer than the review date');
+    return p;
+  }
+
+  // 'none' (no record) | 'current' (the reviewed version is the live one) | 'outdated' (card changed since review).
+  function reviewState(c) {
+    if (!c.review) return 'none';
+    return c.review.version === c.checked ? 'current' : 'outdated';
+  }
 
   // Problems with one card; empty list = card may be published. `now` is a Date (for staleness).
   function cardProblems(c, now) {
@@ -368,6 +438,7 @@
       var all = [t.title, t.gist].concat(t.know || [], t.flags || [], t.ask || []).join(' ');
       if (/\d\s*(mg|ml|毫克|毫升)\b/i.test(all)) p.push(l + ': no dosing (mg/ml) on cards');
     });
+    if (c.review !== undefined) reviewProblems(c.review, now).forEach(function (x) { p.push('review: ' + x); });
     if (c.en && c.zh) ['know', 'flags', 'ask'].forEach(function (k) {
       if ((c.en[k] || []).length !== (c.zh[k] || []).length) p.push(k + ': EN and 繁中 must have the same number of points');
     });
@@ -386,8 +457,14 @@
       '<p class="src">' + esc(u.source) + ': ' + c.sources.map(function (s) {
         return '<a href="' + esc(s.url) + '" rel="noopener" target="_blank">' + esc(s.name) + '</a>';
       }).join(' · ') + ' · ' + esc(u.checked) + ' <time datetime="' + esc(c.checked) + '">' + esc(c.checked) + '</time></p>' +
-      '<p class="src review">' + esc(u.review) + '</p>' +
+      reviewHTML(c, u) +
       '</article>';
+  }
+
+  function reviewHTML(c, u) {
+    var st = reviewState(c), r = c.review || {};
+    var text = st === 'none' ? u.review : u[st === 'current' ? 'reviewed' : 'outdated'].replace(/\{(by|reg|date|version)\}/g, function (_, k) { return r[k]; });
+    return '<p class="src review review-' + st + '" data-review="' + st + '">' + esc(text) + '</p>';
   }
 
   // The cards that may be shown right now (valid and not stale), in pack order. The Space reads this.
@@ -407,7 +484,7 @@
   }
 
   var api = { HALLS: HALLS, CARDS: CARDS, REVIEW_DAYS: REVIEW_DAYS, SOURCE_HOSTS: SOURCE_HOSTS,
-    isAuthority: isAuthority, cardProblems: cardProblems, published: published, renderHTML: renderHTML };
+    isAuthority: isAuthority, cardProblems: cardProblems, reviewProblems: reviewProblems, reviewState: reviewState, published: published, renderHTML: renderHTML };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OpenHealthCards = api;
 })(this);

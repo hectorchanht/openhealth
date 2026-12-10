@@ -8,7 +8,14 @@ OpenHealth opens the whole of health — birth, aging, sickness and death — in
 
 Founding brief: `~/openhealth-idea-2026-11-21.md` in the Dawn workspace (filed 2026-11-21). Single static page, no trackers, EN / 繁中 toggle.
 
-Status: the live page's STATUS section is the single public status. As of 2026-12-07: roadmap step 1 (seed content pack, 8 starter cards, two per hall) and step 2 (the Space: a private appointment sheet) are done; next is step 3 (grilling, incl. a clinician review route).
+Status: the live page's STATUS section is the single public status. As of 2026-12-10: roadmap step 1 (seed content pack, 8 starter cards, two per hall), step 2 (the Space: a private appointment sheet) and step 3 (grilling: the four decisions below, plus the first HK system card and the clinician-review record) are done; 9 cards. Next is step 4: the first named volunteer doctor reviews the cards.
+
+## Decisions (step 3 grilling, 2026-12-10)
+Taken by Hector's board on the recommended option (board todo `germinate-openhealth-step3-grilling-2026-12-07`).
+1. **Audience order:** adult children caring for an aging parent first (the 老 and 死 halls); new parents (生) and the frightened 3am reader (病) follow.
+2. **Clinician review route:** a named volunteer doctor reviews each card. The card shows the reviewer's name, Medical Council of Hong Kong registration number, the review date and the version read (the card's `checked` date). A card edited after review shows "awaits re-review". Hector finds the doctor; until one signs, every card says it is not yet reviewed and no `review` record exists.
+3. **Hong Kong vs Canada:** Hong Kong's referral / waitlist / records layer first; Canada later.
+4. **The Space and the one Dawn account:** the appointment sheet stays device-only. When the shared Dawn account layer exists, syncing becomes an opt-in, end-to-end encrypted choice (same open dependency as OpenInsurance step 3).
 
 ## Files
 - `index.html` — the page (EN / 繁中; `?lang=zh` and `#card-<id>` / `#hall-<id>` are URL state).
@@ -19,15 +26,16 @@ Status: the live page's STATUS section is the single public status. As of 2026-1
 ## Card rules (test.js fails if any breaks)
 - Every card sits in one hall (生 sheng / 老 lao / 病 bing / 死 si), in EN and 繁中 with the same number of points.
 - Every card has: what to know, red flags ("get help now if", with HK 999 / Canada 911), and questions to ask a clinician.
-- Every card is sourced (https, WHO / NHS / CDC / HK Health Bureau) and carries a `checked` date. Past 365 days it is stale, is not rendered, and CI goes red.
+- Every card is sourced (https, WHO / NHS / CDC / HK Health Bureau / HK Hospital Authority) and carries a `checked` date. Past 365 days it is stale, is not rendered, and CI goes red.
 - No dosing on cards. Education, never diagnosis.
+- A clinician review is shown only from a complete `review` record: `{ by, reg, date, version }` — reviewer name, Medical Council of HK registration number (e.g. `M12345`), review date (not in the future), and the `checked` date that was read. A broken record keeps the card off the page. `review.version` ≠ `checked` renders as "awaits re-review". STATUS's "no clinician has reviewed" claim is tested against the pack.
 
 ## Space rules (test.js fails if any breaks)
 - One source: `space.js` holds no card id, title or question; it reads `cards.js`.
 - Private: no `fetch` / beacon / analytics in `space.js`; the browser e2e also checks no request while editing.
 - A card updated after it was saved is flagged; a saved card no longer published is kept and counted; malformed stored data is refused whole, reported, and left untouched (clearing starts fresh).
 - Bridges to sibling Dawn spaces (OpenLaw wills, OpenInsurance family notebook) are live-checked by `node test.js --live`.
-- Not built yet: sync through one Dawn account (needs a shared account layer, a step-3 decision). Every card states it has not been clinician-reviewed.
+- Not built yet: sync through one Dawn account — decided (step 3) as opt-in, end-to-end encrypted, once the shared account layer exists. Every card states it has not been clinician-reviewed.
 
 ## Provenance
 Drafted from OpenTeacher content pack v1 (`openteacher/source/content-packs/openhealth/content-pack-v1.md`), then re-checked against the live sources on 2026-12-06. Corrections made: palliative care now uses WHO's current figures (56.8 million people a year need it; about 14% receive it), replacing the older 40 million; the memory-loss and sleep-apnoea cards moved from Mayo Clinic (not machine-verifiable) to NHS pages; the blood-pressure red flags follow NHS's emergency list instead of a 180/120 threshold. No clinician has reviewed the cards yet (roadmap step 3).

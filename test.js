@@ -29,7 +29,7 @@ ok(mut(c => { c.zh.flags.pop(); }).some(p => /same number/.test(p)), 'EN / 繁�
 ok(C.isAuthority('https://www.who.int/x') && C.isAuthority('https://www.healthbureau.gov.hk/x') && !C.isAuthority('https://who.int.example/x'), 'authority host match');
 
 // --- the shipped pack ------------------------------------------------------------
-ok(C.CARDS.length === 8, 'seed pack has 8 cards (STATUS says 8): ' + C.CARDS.length);
+ok(C.CARDS.length === 9, 'pack has 9 cards (STATUS says 9): ' + C.CARDS.length);
 C.CARDS.forEach(c => ok(C.cardProblems(c, NOW).length === 0, 'card ' + c.id + ' valid: ' + C.cardProblems(c, NOW).join('; ')));
 const ids = C.CARDS.map(c => c.id);
 ok(new Set(ids).size === ids.length, 'card ids unique');
@@ -37,15 +37,49 @@ C.HALLS.forEach(h => ok(C.CARDS.filter(c => c.hall === h.id).length >= 2, 'hall 
 const pal = C.CARDS.find(c => c.id === 'palliative-care');
 ok(/56\.8 million/.test(pal.en.know.join(' ')) && /14%/.test(pal.en.know.join(' ')), 'palliative card carries the current WHO figures (56.8M / 14%)');
 ok(/31 July 2026/.test(C.CARDS.find(c => c.id === 'advance-directive-hk').en.know.join(' ')), 'HK AMD card carries the commencement date');
+// step 3: the first Hong Kong system card, for adult children caring for a parent (the decided audience)
+const ref = C.CARDS.find(c => c.id === 'hk-specialist-referral');
+ok(!!ref && ref.hall === 'lao', 'HK specialist-referral card sits in 老 (caregivers first)');
+ok(!!ref && ref.sources.every(x => /^https:\/\/www\.ha\.org\.hk\//.test(x.url)), 'HK referral card is sourced to the Hospital Authority');
+ok(!!ref && /2 weeks and 8 weeks/.test(ref.en.know.join(' ')) && /兩星期同八星期/.test(ref.zh.know.join(' ')), 'HK referral card carries the HA triage targets (2 / 8 weeks)');
+ok(!!ref && /three months/.test(ref.en.know.join(' ')) && /三個月/.test(ref.zh.know.join(' ')), 'HK referral card carries the 3-month referral letter rule');
+ok(!!ref && /Accident and Emergency/.test(ref.en.flags.join(' ')) && /急症室/.test(ref.zh.flags.join(' ')), 'HK referral card routes an acute turn to A&E');
+
+// --- clinician review record (step 3 decision: named volunteer doctor, MCHK reg. no., date, version read) ---
+const R = { by: 'Dr Test Fixture', reg: 'M12345', date: '2026-12-08', version: good.checked };
+const withReview = (r) => { const c = JSON.parse(JSON.stringify(good)); c.review = r; return c; };
+ok(C.cardProblems(withReview(R), NOW).length === 0, 'review: a complete record passes');
+ok(C.cardProblems(withReview(Object.assign({}, R, { reg: '' })), NOW).some(p => /reg/.test(p)), 'review: missing registration number is rejected');
+ok(C.cardProblems(withReview(Object.assign({}, R, { reg: '12345' })), NOW).some(p => /reg/.test(p)), 'review: malformed registration number is rejected');
+ok(C.cardProblems(withReview(Object.assign({}, R, { by: '' })), NOW).some(p => /by/.test(p)), 'review: anonymous review is rejected');
+ok(C.cardProblems(withReview(Object.assign({}, R, { date: '2999-01-01' })), NOW).some(p => /future/.test(p)), 'review: future-dated review is rejected');
+ok(C.cardProblems(withReview(Object.assign({}, R, { version: '2026-12-09', date: '2026-12-08' })), NOW).some(p => /newer/.test(p)), 'review: reviewing a version newer than the review date is rejected');
+ok(C.cardProblems(withReview({ by: 'Dr X' }), NOW).length >= 3, 'review: a partial record is a defect');
+ok(C.reviewState(good) === 'none' && C.reviewState(withReview(R)) === 'current' && C.reviewState(withReview(Object.assign({}, R, { version: '2026-01-01' }))) === 'outdated', 'review state: none / current / outdated');
+{
+  C.CARDS.push(Object.assign(withReview(R), { id: 'review-fixture' }));
+  C.CARDS.push(Object.assign(withReview(Object.assign({}, R, { version: '2026-01-01' })), { id: 'review-old-fixture' }));
+  ['en', 'zh'].forEach(l => {
+    const h = C.renderHTML(l, NOW);
+    const cur = h.slice(h.indexOf('card-review-fixture')), old = h.slice(h.indexOf('card-review-old-fixture'));
+    ok(/data-review="current"/.test(cur.slice(0, cur.indexOf('</article>'))) && cur.slice(0, cur.indexOf('</article>')).includes('M12345') && cur.slice(0, cur.indexOf('</article>')).includes('Dr Test Fixture'), l + ': a current review shows the reviewer and reg. no.');
+    ok(/data-review="outdated"/.test(old.slice(0, old.indexOf('</article>'))) && /re-review|再覆核/.test(old.slice(0, old.indexOf('</article>'))), l + ': a card changed since review says it awaits re-review');
+  });
+  C.CARDS.pop(); C.CARDS.pop();
+  const bad = Object.assign(withReview({ by: 'Dr X', reg: 'nope' }), { id: 'bad-review-fixture' });
+  C.CARDS.push(bad); ok(!C.renderHTML('en', NOW).includes('card-bad-review-fixture'), 'a card with a broken review record is never rendered'); C.CARDS.pop();
+}
+// no claim of review until a real one exists: the shipped pack's review count and STATUS agree
+const reviewedCount = C.CARDS.filter(c => C.reviewState(c) === 'current').length;
 
 // --- rendering ---------------------------------------------------------------------
 ['en', 'zh'].forEach(l => {
   const html = C.renderHTML(l, NOW);
-  ok((html.match(/<article class="card hc"/g) || []).length === 8, l + ': all 8 cards render');
+  ok((html.match(/<article class="card hc"/g) || []).length === 9, l + ': all 9 cards render');
   C.HALLS.forEach(h => ok(html.includes('id="hall-' + h.id + '"'), l + ': hall anchor ' + h.id));
   ids.forEach(id => ok(html.includes('id="card-' + id + '"'), l + ': deep-link anchor card-' + id));
-  ok((html.match(/class="flags"/g) || []).length === 8, l + ': every card shows red flags');
-  ok((html.match(/999/g) || []).length === 8 && (html.match(/911/g) || []).length === 8, l + ': every card shows HK 999 and Canada 911');
+  ok((html.match(/class="flags"/g) || []).length === 9, l + ': every card shows red flags');
+  ok((html.match(/999/g) || []).length === 9 && (html.match(/911/g) || []).length === 9, l + ': every card shows HK 999 and Canada 911');
   ok(!/<script/i.test(html), l + ': rendered cards contain no script');
 });
 const stale = JSON.parse(JSON.stringify(C.CARDS[0])); stale.checked = '2019-01-01';
@@ -64,14 +98,18 @@ const iMatch = /const I=(\{.*?\});\n/s.exec(page);
 ok(!!iMatch, 'i18n block found');
 const I = iMatch ? JSON.parse(iMatch[1]) : { en: {}, zh: {} };
 ok(Object.keys(I.en).sort().join() === Object.keys(I.zh).sort().join(), 'EN / 繁中 i18n keys match');
-ok(/8 sourced starter cards/.test(I.en.status) && /8 張/.test(I.zh.status), 'STATUS pill matches the shipped pack (8 cards)');
-ok(/Space live/.test(I.en.status) && /Space 已上線/.test(I.zh.status), 'STATUS pill says the Space is live');
+ok(new RegExp(C.CARDS.length + ' sourced cards').test(I.en.status) && new RegExp(C.CARDS.length + ' 張').test(I.zh.status), 'STATUS pill matches the shipped pack (' + C.CARDS.length + ' cards)');
 ok(/Step 2 \(2026-12-07\)/.test(I.en.statusBody) && /第 2 步（2026-12-07）/.test(I.zh.statusBody), 'STATUS body records step 2');
-ok(/Grilling is next/.test(I.en.status) && /No clinician has reviewed/.test(I.en.statusBody), 'STATUS names grilling next and admits no clinician review');
+ok(/Step 3 \(2026-12-10\)/.test(I.en.statusBody) && /第 3 步（2026-12-10）/.test(I.zh.statusBody), 'STATUS body records step 3');
+ok(/adult children caring for an aging parent/.test(I.en.statusBody) && /Hong Kong’s health system comes before Canada’s/.test(I.en.statusBody) && /named volunteer doctor/.test(I.en.statusBody) && /opt-in, end-to-end encrypted/.test(I.en.statusBody), 'STATUS records the four grilling decisions (EN)');
+ok(/照顧年老父母/.test(I.zh.statusBody) && /先做香港/.test(I.zh.statusBody) && /具名義務醫生/.test(I.zh.statusBody) && /端對端加密/.test(I.zh.statusBody), 'STATUS records the four grilling decisions (繁中)');
+ok(/Clinician review is next/.test(I.en.status) && /下一步係臨床覆核/.test(I.zh.status), 'STATUS names clinician review next');
+ok(reviewedCount === 0 ? (/No clinician has reviewed/.test(I.en.statusBody) && /未有臨床醫生覆核/.test(I.zh.statusBody)) : !/No clinician has reviewed/.test(I.en.statusBody), 'STATUS review claim matches the pack (' + reviewedCount + ' reviewed)');
 ok(!/No content cards are published yet/.test(page) && !/暫時未有內容卡出版/.test(page), 'STATUS no longer claims no cards are published');
 ok(/done 2026-12-06/.test(I.en.road[0]) && /完成/.test(I.zh.road[0]), 'ROADMAP marks step 1 done');
 ok(/done 2026-12-07/.test(I.en.road[1]) && /2026-12-07 完成/.test(I.zh.road[1]), 'ROADMAP marks step 2 done');
-ok(!/done|完成/.test(I.en.road[2] + I.zh.road[2]), 'ROADMAP does not claim step 3');
+ok(/done 2026-12-10/.test(I.en.road[2]) && /2026-12-10 完成/.test(I.zh.road[2]), 'ROADMAP marks step 3 done');
+ok(I.en.road.length === 4 && I.zh.road.length === 4 && /Clinician review/.test(I.en.road[3]) && !/done|完成/.test(I.en.road[3] + I.zh.road[3]), 'ROADMAP names step 4 (clinician review) and does not claim it');
 ok(/property="og:image" content="https:\/\/openhealth\.dawnstudio\.app\/og\.png"/.test(page) && fs.existsSync(path.join(__dirname, 'og.png')), 'media card (og.png) linked and present');
 ok(/rel="canonical"/.test(page), 'canonical link present');
 
@@ -100,7 +138,7 @@ global.DawnSpace = loadShared();
 const S = require('./space.js');
 const spaceSrc = fs.readFileSync(path.join(__dirname, 'space.js'), 'utf8');
 const PUB = C.published(NOW);
-ok(PUB.length === 8 && PUB.every(c => C.cardProblems(c, NOW).length === 0), 'published() = the 8 valid cards');
+ok(PUB.length === C.CARDS.length && PUB.every(c => C.cardProblems(c, NOW).length === 0), 'published() = every valid card (' + PUB.length + ')');
 // one source: space.js holds no card text and no card id
 C.CARDS.forEach(c => {
   ok(!spaceSrc.includes("'" + c.id + "'") && !spaceSrc.includes(c.en.title) && !spaceSrc.includes(c.zh.title), 'space.js holds no copy of card ' + c.id);
@@ -168,7 +206,8 @@ ok(/getElementById\('space-body'\)/.test(spaceSrc) && /could not load/.test(spac
 ok(/id="space"/.test(page) && /id="space-body"/.test(page) && /href="#space"/.test(page), 'page has the #space section and a link to it');
 ok(/OpenHealthSpace\.mount\(/.test(page) && /OpenHealthCards\.published\(/.test(page) && /SPACE\.draw\(\)/.test(page), 'page mounts the Space on published cards and redraws on language switch');
 ok(/@media print/.test(page), 'sheet has a print layout');
-['en', 'zh'].forEach(l => ok((C.renderHTML(l, NOW).match(/class="src review"/g) || []).length === 8, l + ': every card states it is not yet clinician-reviewed'));
+['en', 'zh'].forEach(l => ok((C.renderHTML(l, NOW).match(/data-review="none"/g) || []).length === C.CARDS.length - reviewedCount && (C.renderHTML(l, NOW).match(/class="src review /g) || []).length === C.CARDS.length, l + ': every card carries a review line; unreviewed cards say so'));
+['none', 'current', 'outdated'].forEach(st => ok(new RegExp('\\.hc \\.review-' + st + '\\{').test(page) && new RegExp('\\.hc \\.review-' + st + '::before\\{').test(page), 'review state ' + st + ' has its own colour and marker'));
 
 // --- live --------------------------------------------------------------------------------
 async function live() {
