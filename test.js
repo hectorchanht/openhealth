@@ -29,7 +29,8 @@ ok(mut(c => { c.zh.flags.pop(); }).some(p => /same number/.test(p)), 'EN / 繁�
 ok(C.isAuthority('https://www.who.int/x') && C.isAuthority('https://www.healthbureau.gov.hk/x') && !C.isAuthority('https://who.int.example/x'), 'authority host match');
 
 // --- the shipped pack ------------------------------------------------------------
-ok(C.CARDS.length === 14, 'pack has 14 cards (STATUS says 14): ' + C.CARDS.length);
+const PACK = 18; // the shipped pack size; STATUS must agree (tested below)
+ok(C.CARDS.length === PACK, 'pack has ' + PACK + ' cards: ' + C.CARDS.length);
 C.CARDS.forEach(c => ok(C.cardProblems(c, NOW).length === 0, 'card ' + c.id + ' valid: ' + C.cardProblems(c, NOW).join('; ')));
 const ids = C.CARDS.map(c => c.id);
 ok(new Set(ids).size === ids.length, 'card ids unique');
@@ -89,6 +90,60 @@ ok(/HK\$400/.test(ae.en.know.join(' ')) && /400 元/.test(ae.zh.know.join(' ')) 
 ok(/HK\$350/.test(ae.en.know.join(' ')) && /HK\$1,850/.test(ae.en.know.join(' ')) && /350 元/.test(ae.zh.know.join(' ')) && /1,850 元/.test(ae.zh.know.join(' ')) && /24 hours/.test(ae.en.know.join(' ')) && /24 小時/.test(ae.zh.know.join(' ')), 'A&E card: refund HK$350 / HK$1,850 within 24 hours');
 ok(C.isAuthority('https://www.fhs.gov.hk/english/') && !C.isAuthority('https://fhs.gov.hk.example/x') && !C.isAuthority('https://evilfhs.gov.hk/x'), 'Family Health Service host counts as a source authority; look-alikes do not');
 
+// step 6: deepen the new-parent pack — the vaccine schedule itself, and antenatal / postnatal care (re-checked at the live FHS pages, EN + 繁中)
+const STEP6 = { 'hk-childhood-immunisation': 'sheng', 'hk-antenatal-postnatal': 'sheng' };
+Object.keys(STEP6).forEach(id => {
+  const c = C.CARDS.find(x => x.id === id);
+  ok(!!c && c.hall === STEP6[id], 'step 6: ' + id + ' sits in ' + STEP6[id]);
+  ok(!!c && c.sources.some(s => /^https:\/\/www\.(fhs|chp)\.gov\.hk\//.test(s.url)) && c.sources.every(s => C.isAuthority(s.url)), 'step 6: ' + id + ' is sourced to the HK authority that runs it');
+  ok(!!c && /999/.test(c.en.flags.join(' ')) && /999/.test(c.zh.flags.join(' ')), 'step 6: ' + id + ' routes an emergency to 999 in its own flags');
+  ok(!!c && c.checked === '2026-12-10', 'step 6: ' + id + ' carries the date its facts were re-checked');
+});
+const imm = C.CARDS.find(c => c.id === 'hk-childhood-immunisation') || { en: { gist: '', know: [] }, zh: { gist: '', know: [] } };
+const immEn = imm.en.know.join(' '), immZh = imm.zh.know.join(' ');
+ok(/newborn — BCG and hepatitis B/.test(immEn) && /初生——卡介苗、乙型肝炎疫苗/.test(immZh), 'immunisation card: newborn BCG + hepatitis B');
+ok(/2 months — DTaP-IPV \(1st\) and pneumococcal \(1st\)/.test(immEn) && /6 months — DTaP-IPV \(3rd\) and hepatitis B \(3rd\)/.test(immEn) && /六個月——DTaP-IPV（第三針）同乙型肝炎（第三針）/.test(immZh), 'immunisation card: the infant schedule (2 / 4 / 6 months)');
+ok(/12 months — MMR/.test(immEn) && /varicella/.test(immEn) && /18 months — DTaP-IPV booster and MMRV/.test(immEn) && /1 July 2018/.test(immEn) && /十八個月/.test(immZh) && /2018 年 7 月 1 日/.test(immZh), 'immunisation card: 12 / 18 months, MMRV for children born from 1 July 2018');
+ok(/Primary 1/.test(immEn) && /Primary 5 — HPV/.test(immEn) && /Primary 6 — dTap-IPV/.test(immEn) && /小五/.test(immZh) && /小六/.test(immZh), 'immunisation card: the school doses (P1 / P5 / P6)');
+ok(/Scientific Committee on Vaccine Preventable Diseases/.test(imm.en.gist) && /疫苗可預防疾病科學委員會/.test(imm.zh.gist) && /School Immunisation Teams/.test(imm.en.gist) && /學童免疫注射小組/.test(imm.zh.gist), 'immunisation card: who recommends it, who gives it');
+const anc = C.CARDS.find(c => c.id === 'hk-antenatal-postnatal') || { en: { gist: '', know: [] }, zh: { gist: '', know: [] } };
+const ancEn = anc.en.gist + ' ' + anc.en.know.join(' '), ancZh = anc.zh.gist + ' ' + anc.zh.know.join(' ');
+ok(/^Since 6 July 2026,/.test(anc.en.gist) && /^Phase 1 \(since 6 July 2026\)/.test(anc.en.know[0]) && /^由 2026 年 7 月 6 日起/.test(anc.zh.gist) && /^第一階段（2026 年 7 月 6 日起）/.test(anc.zh.know[0]) && /Hospital Authority/.test(anc.en.gist) && /醫管局/.test(anc.zh.gist), 'antenatal card: the move to the Hospital Authority from 6 July 2026');
+ok(/15 Maternal and Child Health Centres moved to 9 public hospitals/.test(ancEn) && /十五間母嬰健康院.*九間公立醫院/.test(ancZh), 'antenatal card: phase 1 (15 centres → 9 hospitals)');
+ok(/BookHA/.test(ancEn) && /HA Go/.test(ancEn) && /預約通/.test(ancZh) && /HA Go/.test(ancZh), 'antenatal card: book the first visit through BookHA in HA Go');
+ok(/Phase 2, in 2027: Prince of Wales Hospital/.test(ancEn) && ['Fanling', 'Wong Siu Ching', 'Lek Yuen'].every(x => ancEn.includes(x)) && ['粉嶺', '王少清', '瀝源', '威爾斯親王醫院'].every(x => ancZh.includes(x)), 'antenatal card: phase 2 (2027, Prince of Wales + 3 centres)');
+ok(/postnatal depression/.test(ancEn) && /產後抑鬱/.test(ancZh) && /breastfeeding/.test(ancEn) && /母乳/.test(ancZh), 'antenatal card: the postnatal check (depression screening, breastfeeding)');
+ok(/moving less/.test(anc.en.flags.join(' ')) && /郁得少/.test(anc.zh.flags.join(' ')), 'antenatal card: reduced baby movements is a red flag');
+// step 6: deepen the 3am pack — what to do before A&E at night (HK), then decision 3's second half: Canada's system layer
+const night = C.CARDS.find(c => c.id === 'hk-night-before-ae') || { hall: '', sources: [], checked: '', en: { gist: '', know: [], flags: [] }, zh: { gist: '', know: [], flags: [] } };
+const nEn = night.en.gist + ' ' + night.en.know.join(' '), nZh = night.zh.gist + ' ' + night.zh.know.join(' ');
+ok(night.hall === 'bing' && night.checked === '2026-12-10', 'night card: sits in 病, carries the re-check date');
+ok(night.sources.length > 0 && night.sources.every(s => /^https:\/\/www\.(hkfsd\.gov\.hk|ha\.org\.hk|fhs\.gov\.hk)\//.test(s.url)), 'night card: sourced to the HK authorities that run each service (FSD, HA, FHS)');
+ok(/999/.test(night.en.flags.join(' ')) && /999/.test(night.zh.flags.join(' ')), 'night card: routes an emergency to 999 in its own flags');
+ok(/exact address/.test(nEn) && /floor and room/.test(nEn) && /phone number/.test(nEn) && /operator’s questions/.test(nEn) && /事發地址/.test(nZh) && /聯絡電話/.test(nZh), 'night card: what to tell 999 (FSD: address, phone, what is wrong, follow the questions)');
+ok(/evening, on Sundays and on public holidays/.test(nEn) && /夜間、星期日同公眾假期/.test(nZh) && /2026/.test(nEn), 'night card: HA Family Medicine Clinics with evening / Sunday / holiday sessions (2026 list)');
+ok(/public or private clinic/.test(nEn) && /公立或者私家診所/.test(nZh), 'night card: HA asks non-emergencies to use a clinic');
+// the step 5 finding stays true on the page: 2112 9900 is described as pre-recorded information, never as a nurse line
+ok(/2112 9900/.test(nEn) && /pre-recorded/.test(nEn) && /預錄/.test(nZh) && /no official 24-hour nurse/i.test(nEn) && /搵唔到香港有官方嘅 24 小時護士/.test(nZh), 'night card: no official HK 24-hour nurse line; the FHS hotline is pre-recorded information');
+ok(!C.CARDS.some(c => /2112 9900/.test(c.en.know.join(' ')) && /2112 9900[^.]*nurse/.test(c.en.know.join(' '))), 'no card calls the FHS information hotline a nurse line');
+const ca = C.CARDS.find(c => c.id === 'ca-811-nurse-line') || { hall: '', sources: [], checked: '', en: { gist: '', know: [], flags: [] }, zh: { gist: '', know: [], flags: [] } };
+const caEn = ca.en.gist + ' ' + ca.en.know.join(' '), caZh = ca.zh.gist + ' ' + ca.zh.know.join(' ');
+ok(ca.hall === 'bing' && ca.checked === '2026-12-10', 'Canada 811 card: sits in 病, carries the re-check date');
+const CA_HOSTS = ['healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca'];
+ok(ca.sources.length === 4 && ca.sources.every(s => CA_HOSTS.some(h => new RegExp('^https://([a-z0-9-]+\\.)?' + h.replace(/\./g, '\\.') + '/').test(s.url))), 'Canada 811 card: each province sourced to its own official page');
+ok(/911/.test(ca.en.flags.join(' ')) && /911/.test(ca.zh.flags.join(' ')) && /not 811/.test(ca.en.flags.join(' ')) && /唔係 811/.test(ca.zh.flags.join(' ')), 'Canada 811 card: an emergency is 911, not 811 (EN + 繁中)');
+ok(/not for emergencies/.test(ca.en.gist) && /唔係緊急電話/.test(ca.zh.gist), 'Canada 811 card: 811 is not an emergency line');
+ok(['British Columbia', 'Alberta', 'Quebec', 'Nova Scotia'].every(p => caEn.includes(p)) && ['卑詩省', '亞省', '魁北克', '新斯科舍省'].every(p => caZh.includes(p)), 'Canada 811 card: the four provinces checked (EN + 繁中)');
+ok(/24 hours a day, 7 days a week/.test(caEn) && /5 pm to 9 am/.test(caEn) && /130 languages/.test(caEn) && /130 種語言/.test(caZh), 'Canada 811 card: HealthLink BC — nurses 24/7, pharmacists 5 pm–9 am, 130+ languages');
+ok(/240 languages/.test(caEn) && /240 種語言/.test(caZh), 'Canada 811 card: Alberta Health Link — 240+ languages');
+ok(/365 days a year/.test(caEn) && /Cree Territory of James Bay or Nunavik/.test(caEn) && /365 日/.test(caZh) && /Nunavik/.test(caZh), 'Canada 811 card: Info-Santé — 24h / 365 days, not in Cree Territory of James Bay or Nunavik');
+ok(/125 languages including Cantonese/.test(caEn) && /廣東話/.test(caZh) && /7-1-1/.test(caEn), 'Canada 811 card: Nova Scotia — 125+ languages incl. Cantonese, TTY 7-1-1');
+ok(!/Ontario|Manitoba|Nunavut/.test(caEn), 'Canada 811 card: names no province whose official page was not re-checked');
+[['https://www.hkfsd.gov.hk/eng/', 'https://hkfsd.gov.hk.example/x'], ['https://www.healthlinkbc.ca/x', 'https://healthlinkbc.ca.evil.example/x'], ['https://www.albertahealthservices.ca/x', 'https://albertahealthservices.ca-help.example/x'],
+ ['https://www.quebec.ca/en/x', 'https://notquebec.ca/x'], ['https://811.novascotia.ca/', 'https://novascotia.ca.example/x']].forEach(([good, bad]) =>
+  ok(C.isAuthority(good) && !C.isAuthority(bad), 'step 6 host ' + new URL(good).hostname + ' counts as a source authority; look-alike ' + new URL(bad).hostname + ' does not'));
+ok(C.isAuthority('https://www.chp.gov.hk/en/static/24008.html') &&!C.isAuthority('https://chp.gov.hk.example/x') && !C.isAuthority('https://evilchp.gov.hk/x'), 'Centre for Health Protection host counts as a source authority; look-alikes do not');
+
 // --- clinician review record (step 3 decision: named volunteer doctor, MCHK reg. no., date, version read) ---
 const R = { by: 'Dr Test Fixture', reg: 'M12345', date: '2026-12-08', version: good.checked };
 const withReview = (r) => { const c = JSON.parse(JSON.stringify(good)); c.review = r; return c; };
@@ -119,12 +174,12 @@ const reviewedCount = C.CARDS.filter(c => C.reviewState(c) === 'current').length
 // --- rendering ---------------------------------------------------------------------
 ['en', 'zh'].forEach(l => {
   const html = C.renderHTML(l, NOW);
-  ok((html.match(/<article class="card hc"/g) || []).length === 14, l + ': all 14 cards render');
+  ok((html.match(/<article class="card hc"/g) || []).length === PACK, l + ': all ' + PACK + ' cards render');
   C.HALLS.forEach(h => ok(html.includes('id="hall-' + h.id + '"'), l + ': hall anchor ' + h.id));
   ids.forEach(id => ok(html.includes('id="card-' + id + '"'), l + ': deep-link anchor card-' + id));
-  ok((html.match(/class="flags"/g) || []).length === 14, l + ': every card shows red flags');
+  ok((html.match(/class="flags"/g) || []).length === PACK, l + ': every card shows red flags');
   const arts = html.split('<article class="card hc"').slice(1);
-  ok(arts.length === 14 && arts.every(a => /<p class="sos">[^<]*999[^<]*911/.test(a)), l + ': every card shows HK 999 and Canada 911');
+  ok(arts.length === PACK && arts.every(a => /<p class="sos">[^<]*999[^<]*911/.test(a)), l + ': every card shows HK 999 and Canada 911');
   ok(!/<script/i.test(html), l + ': rendered cards contain no script');
 });
 const stale = JSON.parse(JSON.stringify(C.CARDS[0])); stale.checked = '2019-01-01';
@@ -149,9 +204,9 @@ ok(/Step 3 \(2026-12-10\)/.test(I.en.statusBody) && /第 3 步（2026-12-10）/.
 ok(/adult children caring for an aging parent/.test(I.en.statusBody) && /Hong Kong’s health system comes before Canada’s/.test(I.en.statusBody) && /named volunteer doctor/.test(I.en.statusBody) && /opt-in, end-to-end encrypted/.test(I.en.statusBody), 'STATUS records the four grilling decisions (EN)');
 ok(/照顧年老父母/.test(I.zh.statusBody) && /先做香港/.test(I.zh.statusBody) && /具名義務醫生/.test(I.zh.statusBody) && /端對端加密/.test(I.zh.statusBody), 'STATUS records the four grilling decisions (繁中)');
 ok(/first clinician review is next/.test(I.en.status) && /下一步係第一次臨床覆核/.test(I.zh.status), 'STATUS names the first clinician review next');
-ok(/Step 5 done/.test(I.en.status) && /第 5 步完成/.test(I.zh.status) && /Step 4 stays open/.test(I.en.status) && /第 4 步仍然進行中/.test(I.zh.status), 'STATUS pill: step 5 done, step 4 still open');
+ok(/Step 6 done/.test(I.en.status) && /第 6 步完成/.test(I.zh.status) && /Step 4 stays open/.test(I.en.status) && /第 4 步仍然進行中/.test(I.zh.status), 'STATUS pill: step 6 done, step 4 still open');
 ok(/Step 5 \(2026-12-10\)/.test(I.en.statusBody) && /第 5 步（2026-12-10）/.test(I.zh.statusBody) && ['Maternal and Child Health Centres', 'A&E triage'].every(x => I.en.statusBody.includes(x)) && ['母嬰健康院', '急症室分流'].every(x => I.zh.statusBody.includes(x)), 'STATUS body records step 5 and names its two cards');
-ok(/steps 1, 2, 3 and 5 are done; step 4 is under way/.test(I.en.statusBody) && /第 1、2、3 同 5 步已完成；第 4 步進行中/.test(I.zh.statusBody), 'STATUS body: which steps are done, step 4 not');
+ok(/steps 1, 2, 3, 5 and 6 are done; step 4 is under way/.test(I.en.statusBody) && /第 1、2、3、5 同 6 步已完成；第 4 步進行中/.test(I.zh.statusBody), 'STATUS body: which steps are done, step 4 not');
 ok(/Step 4 \(under way, 2026-12-10\)/.test(I.en.statusBody) && /第 4 步（進行中，2026-12-10）/.test(I.zh.statusBody), 'STATUS body records step 4 as under way, not done');
 ok(['Family Medicine Clinics', 'Elderly Health Care Vouchers', 'palliative care'].every(s => I.en.statusBody.includes(s)) && ['家庭醫學診所', '長者醫療券', '紓緩治療'].every(s => I.zh.statusBody.includes(s)), 'STATUS body names the three caregiver cards');
 ok(/under way/.test(I.en.road[3]) && /進行中/.test(I.zh.road[3]), 'ROADMAP marks step 4 under way');
@@ -160,8 +215,11 @@ ok(!/No content cards are published yet/.test(page) && !/暫時未有內容卡�
 ok(/done 2026-12-06/.test(I.en.road[0]) && /完成/.test(I.zh.road[0]), 'ROADMAP marks step 1 done');
 ok(/done 2026-12-07/.test(I.en.road[1]) && /2026-12-07 完成/.test(I.zh.road[1]), 'ROADMAP marks step 2 done');
 ok(/done 2026-12-10/.test(I.en.road[2]) && /2026-12-10 完成/.test(I.zh.road[2]), 'ROADMAP marks step 3 done');
-ok(I.en.road.length === 5 && I.zh.road.length === 5 && /Clinician review/.test(I.en.road[3]) && !/done|完成/.test(I.en.road[3] + I.zh.road[3]), 'ROADMAP names step 4 (clinician review) and does not claim it');
+ok(I.en.road.length === 6 && I.zh.road.length === 6 && /Clinician review/.test(I.en.road[3]) && !/done|完成/.test(I.en.road[3] + I.zh.road[3]), 'ROADMAP names step 4 (clinician review) and does not claim it');
 ok(/Hong Kong first/.test(I.en.road[4]) && /new parents/.test(I.en.road[4]) && /3am/.test(I.en.road[4]) && /done 2026-12-10/.test(I.en.road[4]) && /先做香港/.test(I.zh.road[4]) && /新手父母/.test(I.zh.road[4]) && /2026-12-10 完成/.test(I.zh.road[4]), 'ROADMAP step 5 (next audiences, HK first) EN + 繁中, done');
+ok(/Canada/.test(I.en.road[5]) && /811/.test(I.en.road[5]) && /vaccine/.test(I.en.road[5]) && /A&E/.test(I.en.road[5]) && /done 2026-12-10/.test(I.en.road[5]) && /加拿大/.test(I.zh.road[5]) && /811/.test(I.zh.road[5]) && /疫苗/.test(I.zh.road[5]) && /急症室/.test(I.zh.road[5]) && /2026-12-10 完成/.test(I.zh.road[5]), 'ROADMAP step 6 (deeper packs, then Canada) EN + 繁中, done');
+ok(/Step 6 \(2026-12-10\)/.test(I.en.statusBody) && /第 6 步（2026-12-10）/.test(I.zh.statusBody) && ['Childhood Immunisation Programme', 'antenatal', 'before A&E', '811'].every(x => I.en.statusBody.includes(x)) && ['兒童免疫接種計劃', '產前', '去急症室之前', '811'].every(x => I.zh.statusBody.includes(x)), 'STATUS body records step 6 and names its four cards');
+ok(/no official 24-hour nurse line/.test(I.en.statusBody) && /冇官方 24 小時護士熱線/.test(I.zh.statusBody), 'STATUS body keeps the honest gap: no official HK 24-hour nurse line');
 ok(/property="og:image" content="https:\/\/openhealth\.dawnstudio\.app\/og\.png"/.test(page) && fs.existsSync(path.join(__dirname, 'og.png')), 'media card (og.png) linked and present');
 ok(/rel="canonical"/.test(page), 'canonical link present');
 ok(!/class="kicker"|\.kicker\{/.test(page), 'no kicker labels above headings: each section heading speaks once (step 5 design decision)');

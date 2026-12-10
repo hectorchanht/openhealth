@@ -20,7 +20,12 @@
   // ha.org.hk = Hong Kong Hospital Authority (runs the public hospitals and clinics), added step 3 for system cards.
   // hcv.gov.hk = the Elderly Health Care Voucher Scheme (HK Department of Health), added step 4 for the caregiver pack.
   // fhs.gov.hk = the Family Health Service (HK Department of Health), runs the Maternal and Child Health Centres; added step 5.
-  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk'];
+  // chp.gov.hk = the Centre for Health Protection (HK Department of Health); its committee recommends the childhood vaccine programme; added step 6.
+  // hkfsd.gov.hk = the Fire Services Department (HK), which runs the 999 emergency ambulance; added step 6.
+  // Canada's system layer (step 6): each province's own official 811 page — healthlinkbc.ca (BC Ministry of Health),
+  // albertahealthservices.ca (Alberta Health Services), quebec.ca (Gouvernement du Québec), novascotia.ca (Government of Nova Scotia).
+  var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk', 'chp.gov.hk',
+    'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -150,6 +155,85 @@
           '初生 BB 皮膚或者眼白變黃，或者唔肯食奶——即刻聯絡健康院提早約，或者今日睇醫生；唔好等預定嗰次'
         ],
         ask: ['下一針係咩疫苗？幾時打？', '我個仔／女嘅生長同發展，以呢個年紀嚟講正唔正常？下次覆診前要留意咩？']
+      }
+    },
+    {
+      // step 6, new parents (2026-12-10): the vaccine schedule itself, re-checked against the live Family Health Service page (EN + 繁中).
+      id: 'hk-childhood-immunisation', hall: 'sheng', checked: '2026-12-10',
+      sources: [
+        { name: 'Family Health Service, Department of Health (HK) — Hong Kong Childhood Immunisation Programme', url: 'https://www.fhs.gov.hk/english/main_ser/child_health/child_health_recommend.html' },
+        { name: 'Centre for Health Protection (HK) — Scientific Committee on Vaccine Preventable Diseases', url: 'https://www.chp.gov.hk/en/static/24008.html' },
+        { name: 'NHS — Anaphylaxis', url: 'https://www.nhs.uk/conditions/anaphylaxis/' }
+      ],
+      en: {
+        title: 'Hong Kong Childhood Immunisation Programme: which vaccine at which age',
+        gist: 'The Centre for Health Protection’s Scientific Committee on Vaccine Preventable Diseases recommends the Hong Kong Childhood Immunisation Programme. Maternal and Child Health Centres give its vaccines from birth to 5 years; in primary school, the Department of Health’s School Immunisation Teams give them at school.',
+        know: [
+          'Babies (Family Health Service): newborn — BCG and hepatitis B (1st dose); 1 month — hepatitis B (2nd); 2 months — DTaP-IPV (1st) and pneumococcal (1st); 4 months — DTaP-IPV (2nd) and pneumococcal (2nd); 6 months — DTaP-IPV (3rd) and hepatitis B (3rd).',
+          'Toddlers (Family Health Service): 12 months — MMR (measles, mumps, rubella; 1st), pneumococcal booster and varicella (chickenpox; 1st); 18 months — DTaP-IPV booster and MMRV (2nd), for children born on or after 1 July 2018.',
+          'At school (Family Health Service): Primary 1 — DTaP-IPV booster; Primary 5 — HPV vaccine (1st) for eligible girls; Primary 6 — dTap-IPV booster and HPV (2nd). DTaP-IPV protects against diphtheria, tetanus, whooping cough (pertussis) and polio.',
+          'The Department of Health advises getting vaccines where your child usually lives, not while travelling. Leaving Hong Kong: arrange the next doses at your destination. Private clinics also offer vaccines outside the programme (such as influenza, rotavirus or hepatitis A); ask your family doctor about their benefits and risks (Family Health Service).'
+        ],
+        flags: [
+          'Soon after a vaccine: swelling of the throat or tongue, trouble breathing, noisy breathing, or pale, floppy and hard to wake — call 999 now (NHS: anaphylaxis)',
+          'A baby under 3 months with a temperature of 38°C or more, after a vaccine or not — see a doctor now'
+        ],
+        ask: ['Which vaccines are due at the next visit, and is my child up to date?', 'We missed a dose (or are moving abroad) — how do we catch up?']
+      },
+      zh: {
+        title: '香港兒童免疫接種計劃：幾多歲打咩針',
+        gist: '「香港兒童免疫接種計劃」由衞生防護中心轄下嘅「疫苗可預防疾病科學委員會」提出建議。初生至五歲由母嬰健康院打針；讀小學之後，由衞生署學童免疫注射小組到學校打。',
+        know: [
+          'BB（家庭健康服務）：初生——卡介苗、乙型肝炎疫苗（第一針）；一個月——乙型肝炎（第二針）；兩個月——白喉、破傷風、無細胞型百日咳及滅活小兒麻痺混合疫苗（DTaP-IPV，第一針）同肺炎球菌疫苗（第一針）；四個月——DTaP-IPV（第二針）同肺炎球菌（第二針）；六個月——DTaP-IPV（第三針）同乙型肝炎（第三針）。',
+          '幼兒（家庭健康服務）：十二個月——麻疹、流行性腮腺炎及德國麻疹混合疫苗（MMR，第一針）、肺炎球菌加強劑、水痘疫苗（第一針）；十八個月——DTaP-IPV 加強劑同麻疹、流行性腮腺炎、德國麻疹及水痘混合疫苗（MMRV，第二針），適用於 2018 年 7 月 1 日或以後出生嘅小朋友。',
+          '學校（家庭健康服務）：小一——DTaP-IPV 加強劑；小五——合資格女學童打人類乳頭瘤病毒疫苗（HPV，第一針）；小六——dTap-IPV 加強劑同 HPV（第二針）。DTaP-IPV 預防白喉、破傷風、百日咳同小兒麻痺。',
+          '衞生署建議喺小朋友通常居住嘅地方打針，唔建議外遊期間打。要離開香港：記住喺當地安排之後嘅針。私家診所亦有計劃以外嘅疫苗（例如流感、輪狀病毒、甲型肝炎），打之前問家庭醫生有咩好處同風險（家庭健康服務）。'
+        ],
+        flags: [
+          '打針後唔耐：喉嚨或者脷腫、呼吸困難、呼吸有雜音，或者面青、軟晒、叫唔醒——即刻打 999（NHS：嚴重過敏反應）',
+          '三個月以下 BB 探熱 38°C 或以上，無論係咪啱啱打完針——即刻睇醫生'
+        ],
+        ask: ['下次覆診要打邊幾針？我個小朋友有冇漏針？', '我哋漏咗一針（或者就嚟移民）——點樣補返？']
+      }
+    },
+    {
+      // step 6, new parents (2026-12-10): antenatal care moving to the Hospital Authority, and postnatal care at the MCHCs; re-checked against the live Family Health Service pages (EN + 繁中).
+      id: 'hk-antenatal-postnatal', hall: 'sheng', checked: '2026-12-10',
+      sources: [
+        { name: 'Family Health Service, Department of Health (HK) — Antenatal Service', url: 'https://www.fhs.gov.hk/english/main_ser/process.html' },
+        { name: 'Family Health Service — Postnatal Service', url: 'https://www.fhs.gov.hk/english/main_ser/postnatal_service.html' },
+        { name: 'NHS — Your baby’s movements', url: 'https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/' },
+        { name: 'NHS — Vaginal bleeding in pregnancy', url: 'https://www.nhs.uk/pregnancy/related-conditions/common-symptoms/vaginal-bleeding/' }
+      ],
+      en: {
+        title: 'Pregnancy check-ups in Hong Kong are moving to the hospitals — and the check-up for you after the birth',
+        gist: 'Since 6 July 2026, the Department of Health is handing its Maternal and Child Health Centre antenatal service to the Hospital Authority in phases. Your first antenatal visit is now with the obstetrics department of the public hospital where you plan to give birth. After the birth, the centres still check on the mother.',
+        know: [
+          'Phase 1 (since 6 July 2026): antenatal care from 15 Maternal and Child Health Centres moved to 9 public hospitals. Book the first visit with that hospital’s obstetrics department through “BookHA” in the HA Go app, or apply in person. Phase 2, in 2027: Prince of Wales Hospital, with Fanling, Wong Siu Ching and Lek Yuen centres — until then, those three centres still see women who plan to give birth there (Family Health Service).',
+          'Already booked at a centre for July 2026 or later: go to that appointment as planned; the staff explain where the next visits will be. Non-local expectant mothers book their first antenatal visit with a Hospital Authority obstetrics department (Family Health Service).',
+          'The first antenatal visit covers your obstetric, personal and family medical history, an examination if needed, a urine test for sugar and protein, and antenatal blood tests. Bring your Hong Kong identity card, proof of address from the last 6 months, the pregnancy test result and a urine sample (Family Health Service).',
+          'After the birth, the centres’ postnatal service checks the mother: a health assessment, weight and blood pressure, screening for postnatal depression, counselling for low mood, breastfeeding coaching and family planning advice. Some items, such as contraception, cost extra (Family Health Service).'
+        ],
+        flags: [
+          'Pregnant and bleeding with severe tummy pain, shoulder pain, feeling faint or dizzy, or heavy bleeding (soaking a pad soon after putting it on) — call 999 now (NHS)',
+          'Your baby is moving less than usual, has stopped moving, or the pattern has changed — call the hospital’s maternity ward now, even in the middle of the night; do not wait until morning (NHS)'
+        ],
+        ask: ['Which hospital am I booked to give birth in, and where is my next antenatal visit?', 'After the birth, when is my own check-up, and who can I talk to if my mood stays low?']
+      },
+      zh: {
+        title: '香港產前檢查搬去公立醫院——同埋生完之後媽媽自己嘅檢查',
+        gist: '由 2026 年 7 月 6 日起，衞生署母嬰健康院嘅產前服務分階段整合到醫管局。而家第一次產前檢查，要約你打算分娩嗰間公立醫院嘅產科。生完之後，母嬰健康院仍然會幫媽媽做檢查。',
+        know: [
+          '第一階段（2026 年 7 月 6 日起）：十五間母嬰健康院嘅產前服務整合到九間公立醫院。第一次產前檢查經「HA Go」嘅「預約通」向該醫院產科申請，或者親身申請。第二階段喺 2027 年：威爾斯親王醫院，同粉嶺、王少清、瀝源三間母嬰健康院——喺此之前，呢三間健康院繼續照顧打算喺威爾斯親王醫院分娩嘅孕婦（家庭健康服務）。',
+          '已經約咗 2026 年 7 月或以後去母嬰健康院：照約好嘅時間去，職員會講清楚之後喺邊度覆診。非本地孕婦要向醫管局產科部門預約第一次產前檢查（家庭健康服務）。',
+          '第一次產前檢查包括：婦產科、個人同家族病歷，有需要時做身體檢查，驗尿睇糖同蛋白，同產前驗血。要帶香港身份證、最近六個月嘅住址證明、驗孕結果同尿液樣本（家庭健康服務）。',
+          '生完之後，母嬰健康院嘅產後服務會幫媽媽做：健康評估、量體重同血壓、產後抑鬱篩查、情緒問題輔導、餵哺母乳指導同家庭計劃建議。部分項目（例如避孕方法）要額外收費（家庭健康服務）。'
+        ],
+        flags: [
+          '懷孕期間出血，同時肚好痛、膊頭痛、頭暈或者覺得就嚟暈，或者出血好多（啱啱換嘅衞生巾好快濕晒）——即刻打 999（NHS）',
+          'BB 郁得少過平時、唔再郁，或者郁動規律變咗——即刻打電話去醫院產房，半夜都要打，唔好等到天光（NHS）'
+        ],
+        ask: ['我約咗喺邊間醫院分娩？下次產前檢查喺邊度？', '生完之後，我自己幾時做檢查？如果情緒一直好低落，可以搵邊個傾？']
       }
     },
     {
@@ -453,6 +537,86 @@
           '等緊嗰陣轉差——即刻話畀急症室職員知，唔好靜靜雞走'
         ],
         ask: ['有咩情況要返嚟？幾耐之內？', '急症室之後由邊個跟進——家庭醫學診所、專科門診，定係我自己嘅醫生？']
+      }
+    },
+    {
+      // step 6, the frightened 3am reader (2026-12-10): what to do before A&E at night; re-checked against the live Fire Services Department, Hospital Authority and Family Health Service pages (EN + 繁中).
+      id: 'hk-night-before-ae', hall: 'bing', checked: '2026-12-10',
+      sources: [
+        { name: 'Fire Services Department (HK) — Information to be provided when making fire and ambulance calls', url: 'https://www.hkfsd.gov.hk/eng/fire_ambulance_services/fire_information.html' },
+        { name: 'Hospital Authority (HK) — Accident & Emergency (A&E)', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10051&Lang=ENG' },
+        { name: 'Hospital Authority (HK) — Family Medicine Clinics (evening, Sunday and public holiday sessions)', url: 'https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=10052&Lang=ENG' },
+        { name: 'Family Health Service, Department of Health (HK) — Hotlines', url: 'https://www.fhs.gov.hk/english/hotlines/index.html' }
+      ],
+      en: {
+        title: 'Hong Kong at night, before A&E: call 999, wait for a clinic, or go now?',
+        gist: 'If it is an emergency, call 999. If it is not, the Hospital Authority asks you to see a public or private clinic rather than A&E, and some of its Family Medicine Clinics open in the evening, on Sundays and on public holidays. Hong Kong has no official 24-hour nurse phone line that we could find.',
+        know: [
+          'Calling 999 for an ambulance: stay calm; give the exact address (street, number, building, floor and room), your phone number, and what is wrong (for example, cardiac arrest or an injury); then answer the operator’s questions (Fire Services Department).',
+          'A&E sees the sickest first, not whoever came first; patients who do not need emergency attendance should go to a public or private clinic (Hospital Authority).',
+          'Some Hospital Authority Family Medicine Clinics open in the evening, on Sundays and on public holidays; the Hospital Authority publishes the list for 2026. Clinics generally open at 8:30 in the morning, and the HA Go app books a clinic slot in the next 24 hours (Hospital Authority).',
+          'There is no official 24-hour nurse advice line in Hong Kong that we could find. The Family Health Service 24-hour hotline, 2112 9900, plays pre-recorded information; it cannot assess you. If you are unsure and frightened, treat it as an emergency (Family Health Service).'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, a fit, or someone you cannot wake — call 999 now',
+          'Getting worse while you wait for a clinic to open — go to A&E or call 999; do not wait for the morning'
+        ],
+        ask: ['If this happens again at night, which signs mean A&E now, and which can wait for a clinic?', 'Which clinic near me opens in the evening or on Sundays?']
+      },
+      zh: {
+        title: '香港深夜，去急症室之前：打 999、等診所，定即刻去？',
+        gist: '緊急就打 999。唔緊急嘅話，醫管局請你去公立或者私家診所，唔好去急症室；部分家庭醫學診所喺夜間、星期日同公眾假期都有服務。我哋搵唔到香港有官方嘅 24 小時護士電話熱線。',
+        know: [
+          '打 999 叫救護車：保持冷靜；講清楚事發地址（街名、門牌號碼、大廈名稱、樓層同單位）、你嘅聯絡電話，同傷病者情況（例如心跳驟停、創傷）；跟住跟指引回答問題（消防處）。',
+          '急症室按病情輕重、唔係按先到先得睇症；病人情況如果唔危急，應該去公立或者私家診所（醫管局）。',
+          '部分醫管局家庭醫學診所喺夜間、星期日同公眾假期提供服務；醫管局有公布 2026 年度名單。診所一般上午 8 時 30 分開門，用「HA Go」可以預約未來 24 小時嘅診症時間（醫管局）。',
+          '我哋搵唔到香港有官方嘅 24 小時護士諮詢熱線。家庭健康服務 24 小時資訊熱線 2112 9900 係預錄資訊，唔可以幫你評估病情。唔肯定又好驚嘅話，當緊急處理（家庭健康服務）。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清、抽筋，或者叫唔醒——即刻打 999',
+          '等診所開門期間轉差——去急症室或者打 999，唔好等到天光'
+        ],
+        ask: ['如果夜晚再發生，有咩徵狀要即刻去急症室？咩情況可以等診所？', '我附近邊間診所夜晚或者星期日有開？']
+      }
+    },
+    {
+      // step 6, decision 3's second half — Canada's system layer (2026-12-10): provincial 811 nurse lines, re-checked against each province's live official page.
+      id: 'ca-811-nurse-line', hall: 'bing', checked: '2026-12-10',
+      sources: [
+        { name: 'HealthLink BC (BC Ministry of Health) — 8-1-1 services', url: 'https://www.healthlinkbc.ca/find-care/healthlink-bc-8-1-1-services' },
+        { name: 'Alberta Health Services — Health Link 811', url: 'https://www.albertahealthservices.ca/assets/healthinfo/link/phone/index.html' },
+        { name: 'Gouvernement du Québec — Info-Santé 811', url: 'https://www.quebec.ca/en/health/finding-a-resource/info-sante-811' },
+        { name: 'Nova Scotia 811', url: 'https://811.novascotia.ca/' }
+      ],
+      en: {
+        title: 'Canada at night: call 811 to talk to a nurse before the emergency department',
+        gist: 'In much of Canada, dialling 811 reaches a nurse who can assess your symptoms and tell you whether to care for yourself at home, see a clinic, or go in now. Each province runs its own line, so the details differ. 811 is not for emergencies: call 911.',
+        know: [
+          'British Columbia — HealthLink BC 8-1-1, part of the Ministry of Health: free, for everyone in B.C. Nurses answer 24 hours a day, 7 days a week; pharmacists from 5 pm to 9 am; translation in over 130 languages (HealthLink BC).',
+          'Alberta — Health Link 811: advice from a registered nurse 24/7, who asks questions, assesses symptoms and decides the best care for you; support in more than 240 languages (Alberta Health Services).',
+          'Quebec — Info-Santé 811 (option 1): free and confidential, a nurse 24 hours a day, 365 days a year; service in English on request. Not available in the Cree Territory of James Bay or Nunavik (Gouvernement du Québec).',
+          'Nova Scotia — 811: advice from a registered nurse, in over 125 languages including Cantonese; TTY 7-1-1 for people who are hearing impaired (Nova Scotia 811). Other provinces: check your provincial health ministry’s own page.'
+        ],
+        flags: [
+          'Chest pain, trouble breathing, heavy bleeding, sudden weakness on one side, slurred speech or confusion, a fit, or someone you cannot wake — call 911 now, not 811',
+          'The nurse tells you to go to the emergency department — go now; do not wait to see if it passes'
+        ],
+        ask: ['Can 811 help with this tonight, or should I go in now?', 'Which walk-in or after-hours clinic near me is open now?']
+      },
+      zh: {
+        title: '加拿大深夜：去急症室之前，打 811 搵護士',
+        gist: '加拿大好多地方打 811 可以搵到護士，佢會評估你嘅徵狀，話你知可以喺屋企自己照顧、去診所，定係要即刻去急症室。每個省有自己嘅熱線，細節唔同。811 唔係緊急電話：緊急打 911。',
+        know: [
+          '卑詩省——HealthLink BC 8-1-1，屬省衞生廳：免費，卑詩省所有人都可以打。護士一星期 7 日、每日 24 小時接聽；藥劑師由下午 5 點到朝早 9 點；有超過 130 種語言傳譯（HealthLink BC）。',
+          '亞省——Health Link 811：註冊護士 24/7 提供意見，會問問題、評估徵狀，決定你最適合嘅照顧；支援超過 240 種語言（亞省衞生服務局）。',
+          '魁北克——Info-Santé 811（選項 1）：免費、保密，護士全年 365 日、每日 24 小時接聽；可以要求英文服務。James Bay 克里族地區同 Nunavik 冇呢個服務（魁北克政府）。',
+          '新斯科舍省——811：註冊護士提供意見，有超過 125 種語言，包括廣東話；聽障人士可以打 TTY 7-1-1（Nova Scotia 811）。其他省份：睇你所屬省衞生廳嘅官方網頁。'
+        ],
+        flags: [
+          '心口痛、呼吸困難、大量出血、突然一邊手腳無力、講嘢含糊或者神智不清、抽筋，或者叫唔醒——即刻打 911，唔係 811',
+          '護士叫你去急症室——即刻去，唔好等睇下會唔會自己好'
+        ],
+        ask: ['今晚呢個情況 811 幫唔幫到？定係要即刻去？', '我附近邊間 walk-in 或者夜診診所而家有開？']
       }
     },
     {
