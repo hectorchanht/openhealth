@@ -31,10 +31,12 @@
   // Alberta, incl. myhealth.alberta.ca), princeedwardisland.ca (Government of PEI / Health PEI), gov.nu.ca (Government of Nunavut).
   // Step 9 (records gaps): nlhealthservices.ca (Newfoundland and Labrador Health Services, the province's one health authority, like
   // Alberta Health Services) — it runs MyHealthNL, which moved to MyChart on 29 April 2026, and no current gov.nl.ca page says so.
+  // Step 10 (specialist referral, more provinces): primarycarealberta.ca (Primary Care Alberta, the provincial health agency that took
+  // over primary care from Alberta Health Services in 2025; albertahealthservices.ca/aop/Page14114.aspx now redirects to its FAST page).
   var SOURCE_HOSTS = ['who.int', 'nhs.uk', 'cdc.gov', 'healthbureau.gov.hk', 'ha.org.hk', 'hcv.gov.hk', 'fhs.gov.hk', 'chp.gov.hk',
     'hkfsd.gov.hk', 'healthlinkbc.ca', 'albertahealthservices.ca', 'quebec.ca', 'novascotia.ca',
     'ontario.ca', 'saskatchewan.ca', 'gov.mb.ca', 'gnb.ca', 'gov.nl.ca', 'yukon.ca', 'gov.nt.ca',
-    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca', 'nlhealthservices.ca'];
+    'gov.bc.ca', 'alberta.ca', 'princeedwardisland.ca', 'gov.nu.ca', 'nlhealthservices.ca', 'primarycarealberta.ca'];
 
   // Clinician review (step 3 decision, 2026-12-10): a named volunteer doctor reviews a card; the page shows
   // who (name), their Medical Council of Hong Kong registration number, the date, and which version they read
@@ -720,7 +722,15 @@
       // and for surgery"; BC's Surgical Wait Times site (swt.hlth.gov.bc.ca, Ministry of Health): steps to scheduled surgery and the
       // wait-time definitions; quebec.ca "Consulting a medical specialist" (CRDS); Nova Scotia's wait-times site (waittimes.novascotia.ca);
       // saskatchewan.ca "Navigating Surgical Care". Alberta's Path to Care page is written for providers and does not explain the wait to a
-      // patient, so Alberta and the other provinces and territories are not named.
+      // patient, so Alberta and the other provinces and territories were not named then.
+      // step 10 (2026-12-10), three more, each read that day in a real browser from its own page: Alberta — Primary Care Alberta's FAST page
+      // (central intake for some surgical referrals; its "Patients" tab: ask the referring doctor, referral status line 1-833-553-3278);
+      // Manitoba — gov.mb.ca "Wait Times in Manitoba" (wait 1 / wait 2, the dashboard shows wait 2 only, emergencies not wait-listed);
+      // Newfoundland and Labrador — NL Health Services' 26 August 2025 release (central intake for cataract and hip / knee replacement).
+      // Not named: New Brunswick (its surgical wait-time site, www1.gnb.ca/0217/SurgicalWaitTimes, returned Cloudflare 522 all day),
+      // Prince Edward Island (its wait-times page served the Radware bot wall; not got around), Yukon and the Northwest Territories
+      // (only provider-facing referral forms found) and Nunavut (no page found; gov.nu.ca returned 403 to the browser).
+      // Quebec re-checked: the page (still "Last update: March 28, 2023") lists 26 CRDS specialties, not three.
       id: 'ca-specialist-referral', hall: 'lao', checked: '2026-12-10',
       sources: [
         { name: 'Government of Ontario — Wait times to see a specialist and for surgery', url: 'https://www.ontario.ca/page/wait-times-see-specialist-and-surgery' },
@@ -729,7 +739,10 @@
         { name: 'Gouvernement du Québec — Consulting a medical specialist', url: 'https://www.quebec.ca/en/health/finding-a-resource/consulting-a-medical-specialist' },
         { name: 'Government of Nova Scotia — Wait Time Information: Reduce your wait time', url: 'https://waittimes.novascotia.ca/reduce-your-wait-time' },
         { name: 'Government of Nova Scotia — Wait Time Information: Talk to your primary care provider', url: 'https://waittimes.novascotia.ca/talk-your-primary-care-provider' },
-        { name: 'Government of Saskatchewan — Navigating Surgical Care', url: 'https://www.saskatchewan.ca/residents/health/accessing-health-care-services/surgery/navigating-surgical-care' }
+        { name: 'Government of Saskatchewan — Navigating Surgical Care', url: 'https://www.saskatchewan.ca/residents/health/accessing-health-care-services/surgery/navigating-surgical-care' },
+        { name: 'Primary Care Alberta — Facilitated Access to Specialized Treatment (FAST) Program', url: 'https://www.primarycarealberta.ca/page14225.aspx' },
+        { name: 'Manitoba Health — Wait Times in Manitoba (wait time dashboard)', url: 'https://gov.mb.ca/health/dsrecovery/progress.html' },
+        { name: 'NL Health Services — NL Health Services Expands Central Intake Model to Reduce Wait Times for Orthopedic and Cataract Surgeries (26 August 2025)', url: 'https://nlhealthservices.ca/news/nl-health-services-expands-central-intake-model-to-reduce-wait-times-for-orthopedic-and-cataract-surgeries/' }
       ],
       en: {
         title: 'Canada: referred to a specialist — how the referral and the wait work, for yourself or a parent',
@@ -737,9 +750,12 @@
         know: [
           'Ontario — the province tracks two waits: from the specialist getting your family doctor’s referral to your first appointment, and from the decision to have surgery to the surgery itself. Doctors give each patient a priority from 1 to 4; priority 1 is an emergency and is seen at once. To shorten a wait, ask about a specialist or hospital with a shorter wait, imaging on evenings or weekends, or a cancellation list (Government of Ontario).',
           'British Columbia — once a surgeon’s office gets your referral, it contacts you to book and gives you an estimate of the wait. If you need surgery, the surgeon sends a booking form to the health authority, which puts you on the surgeon’s waitlist. For adults, five provincial priority levels run from within 2 weeks to within 26 weeks. Tell your surgeon and the health authority about times you cannot have surgery (Government of British Columbia).',
-          'Quebec — see a family doctor first. If they judge it urgent, they make the specialist appointment for you. If not, for the specialties the Service Request Management Centre (CRDS) covers, they send the request there, and the CRDS tells you the date, time, place and specialist; waits run from 3 days to 12 months. For other specialties, the family doctor gives you a prescription and you book the appointment yourself. After a year of waiting, the CRDS may text or call (Axelle) to confirm you still need it; it never asks for personal information or sends links (Gouvernement du Québec).',
+          'Quebec — see a family doctor first. If they judge it urgent, they make the specialist appointment for you. If not, for the specialties the Service Request Management Centre (CRDS) covers, they send the request there, and the CRDS tells you the date, time, place and specialist; waits run from 3 days to 12 months. The page lists 26 specialties the CRDS covers, from cardiology and dermatology to geriatrics, psychiatry and urology, and says more will follow. For other specialties, the family doctor gives you a prescription and you book the appointment yourself. After a year of waiting, the CRDS may text or call (Axelle) to confirm you still need it; it never asks for personal information or sends links (Gouvernement du Québec).',
           'Nova Scotia — the province’s wait-times site shows where waits may be shorter; take the numbers to your doctor or nurse practitioner and talk about your referral options. Some specialists offer pooled referrals: you see the next available qualified specialist in the group. If you were referred and have not heard, contact the specialist or clinic. Cancel appointments you cannot keep at least 48 hours ahead (Government of Nova Scotia).',
           'Saskatchewan — your family doctor or nurse practitioner can refer you to any surgeon in the province, as long as you can arrange your own travel; the Specialist Directory shows surgeons’ estimated waits. A central wait list aims to put those who have waited longest first, with urgent cases given priority. If you are waiting for surgery, the surgical care co-ordinator where you will have it can confirm you are on the list and give an estimated wait (Government of Saskatchewan).',
+          'Alberta — for some surgical specialties, such as general surgery, orthopedic surgery, urology and ear, nose and throat (otolaryngology), your family doctor’s referral goes to FAST, a central intake program run by Primary Care Alberta that aims to get you to the right specialist, in the right place, at the right time; in some areas it may direct you to a specialist outside where you live. Questions while you wait go to your family doctor or the doctor who referred you. To check the status of a referral already sent, call FAST at 1‑833‑553‑3278, Monday to Friday 7:30 a.m. to 3:45 p.m. (8 a.m. to 4:15 p.m. in the Central area) (Primary Care Alberta).',
+          'Manitoba — the province names two waits: “wait 1”, for the specialist consultation, and “wait 2”, from the specialist’s assessment to the surgery or test. Its online dashboard shows wait 2 for select services — median weeks and how many are waiting, by site — but not wait 1. Emergencies are not put on a wait list. Waits vary from one specialist and facility to another; newer specialists, for example, may have shorter lists (Manitoba Health).',
+          'Newfoundland and Labrador — for cataract surgery and hip and knee replacement, NL Health Services runs central intake: your primary care provider’s referral goes to one waitlist, where you are triaged by urgency and matched with the next available surgeon in your zone, instead of waiting on one surgeon’s list. Central intake began for eye surgery in February 2025 and for orthopedics in May 2025. For other specialties, ask the doctor who refers you (NL Health Services).',
           'Other provinces and territories: we did not find an official page explaining the referral and its wait when we checked, so they are not listed here. Ask the doctor who refers you.'
         ],
         flags: [
@@ -754,9 +770,12 @@
         know: [
           '安大略省——省政府追蹤兩段輪候：由專科收到家庭醫生轉介到第一次見專科，同由決定做手術到真係做手術。醫生會將每個病人分做第 1 至第 4 優先；第 1 優先係緊急情況，即刻處理。想縮短輪候，可以問有冇輪候較短嘅專科或醫院、晚上或週末做影像檢查，或者登記取消名單（安省政府）。',
           '卑詩省——外科醫生診所收到轉介之後，會聯絡你約時間，同話你知大約要等幾耐。如果要做手術，外科醫生會將預約表交畀衞生局，衞生局將你放入嗰位醫生嘅輪候名單。成人有五級省級優先次序，由兩星期內到 26 星期內。邊段時間唔可以做手術，要話畀外科醫生同衞生局知（卑詩省政府）。',
-          '魁北克——先睇家庭醫生。佢判斷係急，會親自幫你約專科。唔急嘅話，屬於服務請求分配中心（CRDS）負責嘅專科，佢會將請求交去 CRDS，CRDS 會通知你日期、時間、地點同專科醫生名；輪候由 3 日到 12 個月。其他專科，家庭醫生會開轉介紙畀你，你自己預約。等咗一年之後，CRDS 可能會用短訊或者自動電話（Axelle）確認你仲需要；佢唔會問個人資料，亦唔會傳連結（魁北克政府）。',
+          '魁北克——先睇家庭醫生。佢判斷係急，會親自幫你約專科。唔急嘅話，屬於服務請求分配中心（CRDS）負責嘅專科，佢會將請求交去 CRDS，CRDS 會通知你日期、時間、地點同專科醫生名；輪候由 3 日到 12 個月。網頁列出 CRDS 負責嘅 26 個專科，由心臟科、皮膚科到老人科、精神科同泌尿科，並話之後會再加。其他專科，家庭醫生會開轉介紙畀你，你自己預約。等咗一年之後，CRDS 可能會用短訊或者自動電話（Axelle）確認你仲需要；佢唔會問個人資料，亦唔會傳連結（魁北克政府）。',
           '新斯科舍省——省政府嘅輪候時間網站列出邊度可能等得短啲；將數字帶去同醫生或者執業護士傾轉介選擇。有啲專科提供合併轉介：你會見到組內下一位有空、合資格嘅專科醫生。轉介咗但未有消息，可以聯絡專科或者診所。去唔到嘅預約，最少提早 48 小時取消（新斯科舍省政府）。',
           '薩斯喀徹溫省——家庭醫生或者執業護士可以轉介你去省內任何一位外科醫生，只要你自己安排交通；Specialist Directory 列出各外科醫生嘅預計輪候。中央輪候名單以等得最耐嘅人優先為目標，急症會優先處理。等緊手術嘅話，做手術嗰區嘅手術護理協調員可以確認你喺名單上，同話你知預計要等幾耐（薩省政府）。',
+          '亞省——部分外科專科，例如普通外科、骨科、泌尿科同耳鼻喉科，家庭醫生嘅轉介會交去 FAST：Primary Care Alberta 營運嘅中央接收計劃，目標係令你喺啱嘅時間、啱嘅地方見到啱嘅專科；有啲地區可能會安排你去居住地以外嘅專科。等候期間有疑問，問家庭醫生或者幫你轉介嘅醫生。想查已經交出嘅轉介進度，打 FAST 1‑833‑553‑3278，星期一至五上午 7:30 至下午 3:45（中部地區上午 8 時至下午 4:15）（Primary Care Alberta）。',
+          '緬尼托巴省——省政府講明有兩段輪候：「wait 1」係等見專科，「wait 2」係由專科評估到做手術或者檢查。網上儀表板顯示部分服務嘅 wait 2——按地點列出輪候週數中位數同輪候人數——但冇 wait 1。緊急病人唔會放入輪候名單。每位專科、每間設施嘅輪候都唔同，例如新執業嘅專科醫生輪候名單可能較短（緬省衞生廳）。',
+          '紐芬蘭與拉布拉多省——白內障手術同髖關節、膝關節置換，NL Health Services 用中央接收：基層醫護人員嘅轉介交去同一張輪候名單，按緊急程度分流，再配對你所屬地區下一位有空嘅外科醫生，唔使困喺單一醫生嘅名單。眼科手術 2025 年 2 月、骨科 2025 年 5 月開始用中央接收。其他專科，問幫你轉介嘅醫生（NL Health Services）。',
           '其他省份同地區：我哋核對嗰陣搵唔到解釋轉介同輪候嘅官方網頁，所以呢度冇列出。請問幫你轉介嘅醫生。'
         ],
         flags: [
