@@ -379,6 +379,29 @@ ok(/rel="canonical"/.test(page), 'canonical link present');
 ok(!/class="kicker"|\.kicker\{/.test(page), 'no kicker labels above headings: each section heading speaks once (step 5 design decision)');
 ok((page.match(/<h2 data-i18n="(whatH|goalH|roadH|statusH|guardH)"><\/h2>/g) || []).length === 5, 'the five section headings are still there');
 
+// --- design lint T3 (conv-411): installable icons, artwork ~66% centred on black, a maskable one present
+{ const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'site.webmanifest'), 'utf8'));
+  const png = f => { const b = fs.readFileSync(path.join(__dirname, f)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), type: b[25], md5: crypto.createHash('md5').update(b).digest('hex') }; };
+  const mask = man.icons.filter(i => /\bmaskable\b/.test(i.purpose || ''));
+  ok(mask.length === 1 && fs.existsSync(path.join(__dirname, mask[0].src.replace(/^\//, ''))), 'T3: site.webmanifest declares one maskable icon and the file exists');
+  ok(man.icons.some(i => !i.purpose || /\bany\b/.test(i.purpose)), 'T3: a regular (any) icon is still declared');
+  man.icons.forEach(i => { const f = png(i.src.replace(/^\//, '')); ok(i.sizes === f.w + 'x' + f.h && f.type === 2, 'T3: ' + i.src + ' is ' + i.sizes + ' opaque RGB (no transparent surround): ' + f.w + 'x' + f.h + ' type ' + f.type); });
+  ok(mask.length && png(mask[0].src.replace(/^\//, '')).md5 !== png('icon-512.png').md5, 'T3: maskable icon is its own artwork (smaller, inside the safe zone), not a copy of icon-512');
+  ok(fs.existsSync(path.join(__dirname, 'scripts/make-icons.mjs')), 'T3: icons are rebuildable from scripts/make-icons.mjs'); }
+
+// --- design lint T7 (conv-427): explanations sit behind an ⓘ <details>; the surface keeps one short line
+{ const W = t => [...t].reduce((n, ch) => n + (/[　-鿿豈-￯]/.test(ch) ? 2 : 1), 0);
+  [['cards', 'cardsLead', 'cardsAboutS', 'cardsIntro'], ['space', 'spaceLead', 'spaceAboutS', 'spaceIntro']].forEach(([sec, lead, sum, body]) => {
+    ok(page.includes('<p class="lead-line" data-i18n="' + lead + '"></p><details class="about"><summary data-i18n="' + sum + '"></summary><p data-i18n="' + body + '"></p></details>'), 'T7: #' + sec + ' intro sits inside details.about, only the short lead on the surface');
+    ['en', 'zh'].forEach(l => {
+      ok(typeof I[l][lead] === 'string' && W(I[l][lead]) < 80, 'T7: ' + l + ' ' + lead + ' stays short (<80 weighted chars): ' + W(I[l][lead] || ''));
+      ok(typeof I[l][sum] === 'string' && I[l][sum].length > 0 && typeof I[l][body] === 'string' && W(I[l][body]) > 40, 'T7: ' + l + ' ' + sum + ' label and full ' + body + ' text kept');
+    });
+  });
+  ok(/\.about:not\(\[open\]\)>:not\(summary\)\{display:none\}/.test(page), 'T7: closed details body is display:none (lint measures content-visibility-hidden text as visible)');
+  ok(/^Information, not diagnosis\.$/.test(I.en.cardsLead) && /^係資訊，唔係診斷。$/.test(I.zh.cardsLead), 'T7: the medical disclaimer stays on the surface, not hidden in details (care guardrail)');
+  ok(/source and the date it was checked/.test(I.en.cardsIntro) && /nothing is sent anywhere/.test(I.en.spaceIntro) && /只存喺呢部裝置/.test(I.zh.spaceIntro), 'T7: moved text kept in full (sources/dates promise, device-only privacy)'); }
+
 
 // --- the shared Dawn Space module: load the exact pinned bytes, or fail loudly ---------------
 // Storage rules come from https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js (repo dawn-studio). This pin
@@ -479,7 +502,7 @@ ok(/@media print/.test(page), 'sheet has a print layout');
 async function live() {
   const md5 = b => crypto.createHash('md5').update(b).digest('hex');
   const base = process.env.OPENHEALTH_BASE || 'https://openhealth.dawnstudio.app/';
-  for (const f of ['index.html', 'cards.js', 'space.js']) {
+  for (const f of ['index.html', 'cards.js', 'space.js', 'site.webmanifest', 'icon-512.png', 'icon-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
     const r = await fetch(base + (f === 'index.html' ? '' : f) + '?v=' + Date.now(), { cache: 'no-store' });
     const body = Buffer.from(await r.arrayBuffer());
     ok(r.status === 200, 'live ' + f + ' 200: ' + r.status);
