@@ -66,7 +66,17 @@ ol.road li{margin:0 0 10px}
 .hc .flags{margin:14px 0 4px;padding:12px 16px;border:1px solid #6b4a24;border-radius:12px;background:#1d1812}
 .hc .flags h5{margin-top:0;color:#f2b872}
 .hc .flags li{color:#f1e6d6}
-.hc .sos{margin:8px 0 0;color:#f2b872;font-weight:700;font-size:.92rem}
+.hc .sos{margin:0;color:#f2b872;font-weight:700;font-size:.92rem}
+.hc .more{margin-top:12px;border-top:1px solid var(--line)}
+.hc .more>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:12px 0 2px;color:var(--accent-soft);font-size:.92rem;font-weight:600;line-height:1.4;border-radius:6px}
+.hc .more>summary::-webkit-details-marker{display:none}
+.hc .more:not([open])>:not(summary){display:none}
+.hc:has(.more:not([open])) .gist{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
+.hc .more>summary::before{content:"";flex:0 0 auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(-45deg);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.hc .more[open]>summary::before{transform:translateY(-3px) rotate(45deg)}
+.hc .more>summary:hover{color:var(--text)}
+.hc .more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.hc .more>summary::before{transition:none}}
 .hc .src{margin-top:14px;font-size:.85rem;color:var(--muted)}
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px;border-radius:4px}
 ::selection{background:#3fb68b55}
@@ -179,7 +189,9 @@ function setLang(l){
   document.querySelectorAll("[data-i18n]").forEach(el=>{ const k=el.getAttribute("data-i18n"); if(typeof I[l][k]==="string") el.textContent=I[l][k]; });
   document.getElementById("what").innerHTML = I[l].what.map(x=>'<div class="card"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+'</p></div>').join("");
   document.getElementById("road").innerHTML = I[l].road.map(x=>'<li>'+esc(x)+'</li>').join("");
+  const opened=[...document.querySelectorAll("#halls article.hc details.more[open]")].map(d=>d.closest("article").id);
   document.getElementById("halls").innerHTML = window.OpenHealthCards ? OpenHealthCards.renderHTML(l, new Date()) : "";
+  opened.forEach(id=>{ const d=document.querySelector("#"+CSS.escape(id)+" details.more"); if(d) d.open=true; });
   LANG = l; if (SPACE) SPACE.draw();
   try{ const u=new URL(location.href); if(l==="zh") u.searchParams.set("lang","zh"); else u.searchParams.delete("lang"); history.replaceState(null,"",u); }catch(e){}
   document.getElementById("btn-en").setAttribute("aria-pressed", l==="en");
@@ -192,7 +204,9 @@ let LANG="en";
 const SPACE = (window.OpenHealthSpace && window.OpenHealthCards) ? OpenHealthSpace.mount(document, window, ()=>LANG, ()=>OpenHealthCards.published(new Date())) : null;
 let init="en"; try{ init = new URLSearchParams(location.search).get("lang") || localStorage.getItem("openhealth-lang") || "en" }catch(e){}
 setLang(init==="zh"?"zh":"en");
-if(location.hash){ const t=document.getElementById(location.hash.slice(1)); if(t) t.scrollIntoView(); }
+// a deep link to a card (#card-<id>, also the Space's links) opens its full text
+function openHash(){ if(!location.hash) return; let t=null; try{ t=document.getElementById(decodeURIComponent(location.hash.slice(1))); }catch(e){} if(!t) return; const d=t.matches("article.hc")&&t.querySelector("details.more"); if(d) d.open=true; t.scrollIntoView(); }
+openHash(); window.addEventListener("hashchange", openHash);
 </script>
 <!-- Dawn Analytics (PostHog, anonymous, opt-out in footer/settings) -->
 <script>

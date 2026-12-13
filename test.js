@@ -301,6 +301,9 @@ const reviewedCount = C.CARDS.filter(c => C.reviewState(c) === 'current').length
   const arts = html.split('<article class="card hc"').slice(1);
   ok(arts.length === PACK && arts.every(a => /<p class="sos">[^<]*999[^<]*911/.test(a)), l + ': every card shows HK 999 and Canada 911');
   ok(!/<script/i.test(html), l + ': rendered cards contain no script');
+  // T17 (conv-463): a card previews title + gist + emergency line; the full text sits behind one native <details>
+  ok(arts.every(a => /^[^]*?<p class="gist">[^<]*<\/p><p class="sos">[^<]*<\/p><details class="more"><summary>[^<]+<\/summary><h5>/.test(a) && (a.match(/<details/g) || []).length === 1 && /<\/details><\/article>/.test(a)), l + ': every card shows gist + emergency line, the rest behind <details class="more">');
+  ok(arts.every(a => { const pre = a.split('<details')[0]; return !/class="flags"|<ul>|class="src"/.test(pre); }), l + ': no list, red-flag list or source line outside the collapsed part');
 });
 const stale = JSON.parse(JSON.stringify(C.CARDS[0])); stale.checked = '2019-01-01';
 C.CARDS.push(stale); stale.id = 'stale-fixture';
@@ -311,6 +314,10 @@ C.CARDS.pop();
 const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 ok(/<script src="\/cards\.js"><\/script>/.test(page), 'page loads cards.js');
 ok(/OpenHealthCards\.renderHTML\(l/.test(page), 'page renders the cards on language switch');
+ok(/addEventListener\("hashchange", openHash\)/.test(page) && /openHash\(\);/.test(page) && /details\.more"\); if\(d\) d\.open=true/.test(page), 'a #card- deep link (incl. the Space links) opens the card\'s full text, on load and on hashchange');
+ok(/details\.more\[open\]/.test(page) && /opened\.forEach/.test(page), 'switching language keeps open cards open');
+ok(/\.hc \.more:not\(\[open\]\)>:not\(summary\)\{display:none\}/.test(page), 'a closed card paints none of its full text (T17 counts painted lines)');
+ok(/\.hc:has\(\.more:not\(\[open\]\)\) \.gist\{[^}]*-webkit-line-clamp:8[^}]*overflow:hidden/.test(page), 'a closed card clamps its gist to 8 lines; opening the card unclamps it');
 ok(/id="halls"/.test(page) && /href="#hall-sheng"/.test(page) && /href="#hall-si"/.test(page), 'page has the cards container and hall links');
 ok(/searchParams\.get\("lang"\)|URLSearchParams\(location\.search\)\.get\("lang"\)/.test(page), 'URL = state: ?lang= is read');
 ok(/history\.replaceState/.test(page), 'URL = state: language is written to the URL');

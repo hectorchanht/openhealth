@@ -14,7 +14,7 @@
   'use strict';
 
   var REVIEW_DAYS = 365;
-  var EMERGENCY = { en: 'Emergency: Hong Kong 999 · Canada 911', zh: '緊急求助：香港 999 · 加拿大 911' };
+  var EMERGENCY = { en: 'Emergency: Hong\u00a0Kong\u00a0999 · Canada\u00a0911', zh: '緊急求助：香港\u00a0999 · 加拿大\u00a0911' };
 
   // Hosts whose pages count as a source. Subdomains count too.
   // ha.org.hk = Hong Kong Hospital Authority (runs the public hospitals and clinics), added step 3 for system cards.
@@ -989,10 +989,10 @@
   ];
 
   var UI = {
-    en: { know: 'What to know', flags: 'Get help now if', ask: 'Questions to ask', source: 'Source', checked: 'Checked', link: 'Link to this card', review: 'Not yet reviewed by a clinician. Each card will be reviewed by a named volunteer doctor, shown here with their Medical Council of Hong Kong registration number and the date; no reviewer has signed yet.',
+    en: { know: 'What to know', flags: 'Get help now if', ask: 'Questions to ask', source: 'Source', checked: 'Checked', link: 'Link to this card', more: 'Read the full card', review: 'Not yet reviewed by a clinician. Each card will be reviewed by a named volunteer doctor, shown here with their Medical Council of Hong Kong registration number and the date; no reviewer has signed yet.',
       reviewed: 'Reviewed by {by} (Medical Council of Hong Kong reg. no. {reg}) on {date}, for the version checked {version}.',
       outdated: 'Reviewed by {by} (Medical Council of Hong Kong reg. no. {reg}) on {date}, for the version checked {version}. This card has changed since, and awaits re-review.' },
-    zh: { know: '要知嘅嘢', flags: '有以下情況，即刻求醫', ask: '可以問醫生', source: '來源', checked: '核對日期', link: '連結到呢張卡', review: '暫時未經臨床醫生覆核。每張卡將由一位具名義務醫生覆核，呢度會列出佢嘅名、香港醫務委員會註冊編號同覆核日期；暫時未有醫生簽署。',
+    zh: { know: '要知嘅嘢', flags: '有以下情況，即刻求醫', ask: '可以問醫生', source: '來源', checked: '核對日期', link: '連結到呢張卡', more: '睇成張卡', review: '暫時未經臨床醫生覆核。每張卡將由一位具名義務醫生覆核，呢度會列出佢嘅名、香港醫務委員會註冊編號同覆核日期；暫時未有醫生簽署。',
       reviewed: '由 {by}（香港醫務委員會註冊編號 {reg}）於 {date} 覆核，覆核版本為 {version} 核對版。',
       outdated: '由 {by}（香港醫務委員會註冊編號 {reg}）於 {date} 覆核 {version} 核對版；之後張卡改過，等緊再覆核。' }
   };
@@ -1068,14 +1068,17 @@
     return '<article class="card hc" id="card-' + esc(c.id) + '" data-card="' + esc(c.id) + '">' +
       '<h4><a class="anchor" href="#card-' + esc(c.id) + '" aria-label="' + esc(u.link) + '">' + esc(t.title) + '</a></h4>' +
       '<p class="gist">' + esc(t.gist) + '</p>' +
+      '<p class="sos">' + esc(EMERGENCY[l]) + '</p>' +
+      // preview = title + gist + emergency line; the full card opens in place (T17, conv-463)
+      '<details class="more"><summary>' + esc(u.more) + '</summary>' +
       '<h5>' + esc(u.know) + '</h5><ul>' + li(t.know) + '</ul>' +
-      '<div class="flags" role="note"><h5>' + esc(u.flags) + '</h5><ul>' + li(t.flags) + '</ul><p class="sos">' + esc(EMERGENCY[l]) + '</p></div>' +
+      '<div class="flags" role="note"><h5>' + esc(u.flags) + '</h5><ul>' + li(t.flags) + '</ul></div>' +
       '<h5>' + esc(u.ask) + '</h5><ul>' + li(t.ask) + '</ul>' +
       '<p class="src">' + esc(u.source) + ': ' + c.sources.map(function (s) {
         return '<a href="' + esc(s.url) + '" rel="noopener" target="_blank">' + esc(s.name) + '</a>';
       }).join(' · ') + ' · ' + esc(u.checked) + ' <time datetime="' + esc(c.checked) + '">' + esc(c.checked) + '</time></p>' +
       reviewHTML(c, u) +
-      '</article>';
+      '</details></article>';
   }
 
   function reviewHTML(c, u) {
