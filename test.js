@@ -498,6 +498,105 @@ ok(/@media print/.test(page), 'sheet has a print layout');
 ['en', 'zh'].forEach(l => ok((C.renderHTML(l, NOW).match(/data-review="none"/g) || []).length === C.CARDS.length - reviewedCount && (C.renderHTML(l, NOW).match(/class="src review /g) || []).length === C.CARDS.length, l + ': every card carries a review line; unreviewed cards say so'));
 ['none', 'current', 'outdated'].forEach(st => ok(new RegExp('\\.hc \\.review-' + st + '\\{').test(page) && new RegExp('\\.hc \\.review-' + st + '::before\\{').test(page), 'review state ' + st + ' has its own colour and marker'));
 
+// --- coverage burn 2026-12-14: paths that had no test ---------------------------------------
+// A known bug is reported (KNOWN BUG …) but does not fail the suite; once product code is fixed the
+// line prints "now passes" — promote it to ok() then. Product code is not changed by these tests.
+let knownBugs = 0;
+function knownBug(cond, name) { if (cond) console.error('KNOWN BUG now passes, promote to ok(): ' + name); else { knownBugs++; console.error('KNOWN BUG ' + name); } }
+
+// the Space's browser wiring: click / change / input handlers, the only path that writes a reader's sheet
+function wiredEnv(storage, confirmAnswer) {
+  const on = {}, body = { innerHTML: '' }, prints = [], countEl = { textContent: '' };
+  const mkEl = () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; } });
+  const arts = PUB.slice(0, 2).map(c => Object.assign(mkEl(), { attrs: { 'data-card': c.id }, kids: [],
+    querySelector() { return this.kids[0] || null; }, appendChild(b) { this.kids.push(b); } }));
+  const doc = { getElementById: id => id === 'space-body' ? body : null,
+    querySelectorAll: s => s === 'article.hc[data-card]' ? arts : [], querySelector: s => s === '.sp-count' ? countEl : null,
+    createElement: () => mkEl(), addEventListener(t, f) { on[t] = f; } };
+  const win = { localStorage: storage, print() { prints.push(1); }, confirm: () => confirmAnswer };
+  return { doc, win, body, on, prints, arts, countEl };
+}
+const tgt = (attrs, extra) => Object.assign({ hasAttribute: k => k in attrs, getAttribute: k => attrs[k], closest: () => null }, extra);
+const clickOn = (env, attrs) => { const t = tgt(attrs); t.closest = () => t; env.on.click({ target: t }); };
+const stored = s => { try { return JSON.parse(s.d[S.KEY]); } catch (e) { return { cards: {} }; } };
+const memStore = (init) => ({ d: Object.assign({}, init), setItem(k, v) { this.d[k] = String(v); }, getItem(k) { return k in this.d ? this.d[k] : null; }, removeItem(k) { delete this.d[k]; } });
+{
+  const m = memStore(), w = wiredEnv(m, false), sp = S.mount(w.doc, w.win, () => 'en', () => PUB); sp.draw();
+  const id = PUB[0].id;
+  ok(w.arts.every(a => a.kids.length === 1 && a.kids[0].attrs['aria-pressed'] === 'false' && a.kids[0].textContent === S.UI.en.add), 'mount: each card gets one "Add to my sheet" button, not pressed');
+  clickOn(w, { 'data-sp-toggle': id });
+  ok(!!stored(m).cards[id] && stored(m).cards[id].saved === PUB[0].checked, 'click add: card saved to storage with its checked date');
+  ok(w.arts[0].kids.length === 1 && w.arts[0].kids[0].attrs['aria-pressed'] === 'true' && w.arts[0].kids[0].textContent === S.UI.en.added, 'click add: button flips to pressed, no duplicate button');
+  ok(w.body.innerHTML.includes('href="#card-' + id + '"'), 'click add: the sheet redraws with the card');
+  w.on.change({ target: tgt({ 'data-sp-pick': id, 'data-i': '1' }, { checked: true, closest: () => null }) });
+  ok(stored(m).cards[id].pick.join() === '1', 'tick a question: saved to storage');
+  ok(w.countEl.textContent === S.UI.en.count(1, 1), 'tick a question: the count line updates without a redraw');
+  w.on.input({ target: tgt({ 'data-sp-note': id }, { value: 'y'.repeat(S.NOTE_MAX + 10) }) });
+  ok(stored(m).cards[id].note.length === S.NOTE_MAX, 'type a note: saved to storage, capped at NOTE_MAX');
+  w.on.input({ target: tgt({ 'data-sp-note': 'not-saved-card' }, { value: 'z' }) });
+  ok(!stored(m).cards['not-saved-card'], 'a note for an unsaved card creates no entry');
+  clickOn(w, { 'data-sp-print': '' }); ok(w.prints.length === 1, 'click print: window.print() called');
+  const before = m.d[S.KEY];
+  clickOn(w, { 'data-sp-forget': '' });
+  ok(m.d[S.KEY] === before && !!sp.state().cards[id], 'clear, reader cancels the confirm: nothing removed');
+  w.on.click({ target: tgt({}, { closest: () => null }) }); ok(m.d[S.KEY] === before, 'a click elsewhere on the page changes nothing');
+  clickOn(w, { 'data-sp-toggle': id });
+  ok(!stored(m).cards[id], 'click again: card removed from storage');
+  // an orphan (card no longer published) is removed by its button, not resurrected
+  const m2 = memStore({ [S.KEY]: JSON.stringify({ v: 1, cards: { 'gone-card': { saved: '2026-12-06', pick: [], note: '' } } }) });
+  const w2 = wiredEnv(m2, true); S.mount(w2.doc, w2.win, () => 'en', () => PUB).draw();
+  clickOn(w2, { 'data-sp-toggle': 'gone-card' });
+  ok(!stored(m2).cards['gone-card'], 'click remove on an orphan: deleted from storage');
+}
+{
+  // an unreadable sheet is never overwritten by later actions; only an explicit, confirmed clear replaces it
+  const m = memStore({ [S.KEY]: '{broken' }), w = wiredEnv(m, true), sp = S.mount(w.doc, w.win, () => 'en', () => PUB); sp.draw();
+  clickOn(w, { 'data-sp-toggle': PUB[0].id });
+  w.on.input({ target: tgt({ 'data-sp-note': PUB[0].id }, { value: 'n' }) });
+  ok(m.d[S.KEY] === '{broken', 'unreadable sheet: adding a card or typing does not overwrite the stored data');
+  clickOn(w, { 'data-sp-forget': '' });
+  ok(!(S.KEY in m.d) || m.d[S.KEY] !== '{broken', 'unreadable sheet: a confirmed clear removes it');
+  ok(!/could not be read/.test(w.body.innerHTML) && Object.keys(sp.state().cards).length === 0, 'after a confirmed clear the warning goes and the sheet is empty');
+  clickOn(w, { 'data-sp-toggle': PUB[0].id });
+  ok(!!stored(m).cards[PUB[0].id], 'after a clear, saving works again');
+}
+{
+  // storage that throws on write: the reader keeps working in memory and is warned, no exception escapes
+  const m = memStore(); m.setItem = () => { throw new Error('quota'); };
+  const w = wiredEnv(m, true), sp = S.mount(w.doc, w.win, () => 'zh', () => PUB); sp.draw();
+  let threw = false; try { clickOn(w, { 'data-sp-toggle': PUB[0].id }); } catch (e) { threw = true; }
+  ok(!threw && !!sp.state().cards[PUB[0].id], 'storage write fails: no exception, the card stays on the sheet for this visit');
+  ok(/封鎖咗儲存/.test(w.body.innerHTML), 'storage write fails: the reader is warned the sheet will not be kept');
+  // window.localStorage itself throws (Safari with storage disabled)
+  const w3 = wiredEnv(null, true); Object.defineProperty(w3.win, 'localStorage', { get() { throw new Error('SecurityError'); } });
+  let threw3 = false; try { S.mount(w3.doc, w3.win, () => 'en', () => PUB).draw(); } catch (e) { threw3 = true; }
+  ok(!threw3 && /blocking storage/.test(w3.body.innerHTML), 'localStorage getter throws: mount survives and warns');
+}
+
+// cards.js rendering edges
+ok(C.renderHTML('fr', NOW) === C.renderHTML('en', NOW), 'renderHTML: an unknown language falls back to English');
+{
+  const x = Object.assign(JSON.parse(JSON.stringify(good)), { id: 'esc-fixture' });
+  x.en.title = 'A "quoted" <img src=x onerror=alert(1)> title'; x.en.know[0] = '<script>alert(1)</script>';
+  x.sources[0] = { name: 'N"><b>', url: x.sources[0].url + '?a="><script>' };
+  C.CARDS.push(x); const h = C.renderHTML('en', NOW); C.CARDS.pop();
+  const art = h.slice(h.indexOf('id="card-esc-fixture"'), h.indexOf('</article>', h.indexOf('id="card-esc-fixture"')));
+  ok(art.length > 0 && !/<script|<img|<b>/.test(art) && art.includes('&quot;quoted&quot;') && art.includes('&lt;script&gt;'), 'card text, source names and source URLs are HTML-escaped');
+}
+ok(C.renderHTML('en', new Date('2099-01-01')).indexOf('class="card hc"') < 0 && C.published(new Date('2099-01-01')).length === 0, 'every card goes stale and off the page once past its review cadence (no stale card is shown)');
+ok(C.HALLS.every(h => C.renderHTML('en', new Date('2099-01-01')).includes('id="hall-' + h.id + '"')), 'with every card stale the four halls still render (empty), the page does not break');
+ok(C.cardProblems(null).length > 0 && C.cardProblems('x').length > 0 && C.reviewProblems(null).length > 0, 'non-object card / review is rejected, not thrown on');
+ok(!C.isAuthority('https://who.int@evil.example/') && !C.isAuthority('https://who.int:8443/x') && !C.isAuthority('javascript:alert(1)') && !C.isAuthority(undefined), 'authority: userinfo, port, javascript: and missing URLs are rejected');
+ok(mut(c => { c.id = 'Bad Id'; }).some(p => /slug/.test(p)), 'non-slug id is rejected (ids become HTML ids and storage keys)');
+ok(mut(c => { c.en.know.push('Take 5ml twice'); c.zh.know.push('x'); }).some(p => /dosing/.test(p)), 'dosing (ml, no space) is rejected');
+// KNOWN BUG 1: the 繁中 dosing guard `\d\s*(mg|ml|毫克|毫升)\b` needs a word character after 毫克/毫升 (\b between two
+// CJK characters / punctuation is no boundary), so ordinary Chinese dosing text passes the guardrail.
+knownBug(mut(c => { c.zh.know.push('每次服 250毫克。'); c.en.know.push('x'); }).some(p => /dosing/.test(p)), 'cards.js cardProblems: 繁中 dosing "250毫克。" is not rejected');
+knownBug(mut(c => { c.zh.know.push('每日 5 毫升'); c.en.know.push('x'); }).some(p => /dosing/.test(p)), 'cards.js cardProblems: 繁中 dosing "5 毫升" at end of text is not rejected');
+// KNOWN BUG 2: validDate uses Date.parse, which rolls impossible days over (2026-02-30 → 2 March), so an impossible
+// checked / review date is accepted.
+knownBug(mut(c => { c.checked = '2026-02-30'; }).some(p => /checked/.test(p)), 'cards.js validDate: impossible date 2026-02-30 accepted as checked');
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => crypto.createHash('md5').update(b).digest('hex');
@@ -521,6 +620,6 @@ async function live() {
 }
 
 (process.argv.includes('--live') ? live() : Promise.resolve()).catch(e => ok(false, 'live: ' + e.message)).then(() => {
-  console.log(passed + ' passed, ' + failed + ' failed');
+  console.log(passed + ' passed, ' + failed + ' failed' + (knownBugs ? ', ' + knownBugs + ' known bugs (see KNOWN BUG lines)' : ''));
   process.exit(failed ? 1 : 0);
 });
