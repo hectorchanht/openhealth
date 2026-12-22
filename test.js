@@ -730,6 +730,98 @@ ok(bootEnv({ search: '?lang=xx' }).lang() === 'en', 'boot: an unknown ?lang= fal
 { const e = daEnv(); e.m.setItem('dawn-analytics-off', '1'); e.fire('pagehide');
   knownBug(e.sent.length === 0, 'index.html analytics: opt-out made in another tab, an open tab still sends ' + e.names().join('+') + ' on leaving'); }
 
+// --- coverage burn 2026-12-21 (second pass): publish gate, two tabs, return visits, the CI chrome wrapper ---
+// The publish gate, one defect at a time: each must keep a card off the page.
+[['checked is not a date', c => { c.checked = 'last week'; }, /^checked must be/],
+ ['checked is missing', c => { delete c.checked; }, /^checked must be/],
+ ['id is missing', c => { delete c.id; }, /slug/],
+ ['EN title is empty', c => { c.en.title = ''; }, /^en: needs title and gist/],
+ ['繁中 gist is missing', c => { delete c.zh.gist; }, /^zh: needs title and gist/],
+ ['繁中 "get help now" list is missing', c => { delete c.zh.flags; }, /^zh: flags must be/],
+ ['EN questions list is missing', c => { delete c.en.ask; }, /^en: ask must be/],
+ ['EN facts are text, not a list', c => { c.en.know = 'text'; }, /^en: know must be/]
+].forEach(([name, f, re]) => {
+  let p = null; try { p = mut(f); } catch (e) { p = ['threw ' + e.message]; }
+  ok(p.some(x => re.test(x)), 'publish gate: ' + name + ' → rejected, not thrown on: ' + p.join('; '));
+});
+{
+  const x = JSON.parse(JSON.stringify(good)); x.id = 'broken-fixture'; delete x.zh.flags;
+  C.CARDS.push(x); const h = C.renderHTML('en', NOW) + C.renderHTML('zh', NOW), pub = C.published(NOW); C.CARDS.pop();
+  ok(!h.includes('broken-fixture') && !pub.some(c => c.id === 'broken-fixture') && pub.length === PUB.length, 'a broken card is left off the page and the Space in both languages; the others still show');
+}
+// The gate misses 繁中 doses and impossible dates (known bugs above), so the shipped pack is checked here directly.
+C.CARDS.forEach(c => {
+  const t = JSON.stringify([c.en, c.zh]);
+  ok(!/\d\s*(mg|mcg|µg|ml|IU)(?![a-z])/i.test(t) && !/[\d一二兩三四五六七八九十百]\s*(毫克|微克|毫升)/.test(t), 'shipped card ' + c.id + ': no dose in English or 繁中');
+  const d = new Date(c.checked + 'T00:00:00Z');
+  ok(!isNaN(d) && d.toISOString().slice(0, 10) === c.checked, 'shipped card ' + c.id + ': checked is a real calendar date');
+});
+
+// Space edges
+ok(/2 saved cards are/.test(S.UI.en.orphan(2)) && /1 saved card is/.test(S.UI.en.orphan(1)) && /2 張/.test(S.UI.zh.orphan(2)), 'orphan notice: singular, plural and 繁中 carry the count');
+{ let threw = false; try { S.parse('{"v":1,"cards":{"x":null}}'); } catch (e) { threw = true; } ok(threw, 'malformed sheet: a null entry is refused'); }
+ok(JSON.stringify(S.togglePick(S.empty(), 'not-saved', 0)) === JSON.stringify(S.empty()), 'ticking a question of an unsaved card creates nothing');
+{
+  const id = PUB[0].id, m = memStore({ [S.KEY]: JSON.stringify({ v: 1, cards: { [id]: { saved: PUB[0].checked, pick: [0], note: 'since Monday' } } }) });
+  const w = wiredEnv(m, true); S.mount(w.doc, w.win, () => 'en', () => PUB).draw();
+  ok(w.body.innerHTML.includes('since Monday') && (w.body.innerHTML.match(/ checked>/g) || []).length === 1 && w.arts[0].kids[0].attrs['aria-pressed'] === 'true', 'coming back later: the saved card, tick and note are all restored');
+  const cls = {}; w.on.change({ target: tgt({ 'data-sp-pick': id, 'data-i': '0' }, { checked: false, closest: () => ({ classList: { toggle(k, v) { cls[k] = v; } } }) }) });
+  ok(cls.on === false && stored(m).cards[id].pick.length === 0 && stored(m).cards[id].note === 'since Monday', 'untick: the highlight goes, the tick leaves storage, the note stays');
+}
+// Two tabs open on the same sheet: tab B loaded before tab A saved, then B saves.
+{
+  const m = memStore(), a = wiredEnv(m, true), b = wiredEnv(m, true);
+  S.mount(a.doc, a.win, () => 'en', () => PUB).draw(); S.mount(b.doc, b.win, () => 'en', () => PUB).draw();
+  clickOn(a, { 'data-sp-toggle': PUB[0].id });
+  a.on.input({ target: tgt({ 'data-sp-note': PUB[0].id }, { value: 'note from tab A' }) });
+  clickOn(b, { 'data-sp-toggle': PUB[1].id });
+  ok(!!stored(m).cards[PUB[1].id], 'two tabs: the last save is stored');
+  // KNOWN BUG 4: each tab writes back the whole sheet it read at load, with no re-read and no `storage` listener.
+  knownBug(!!stored(m).cards[PUB[0].id], 'space.js save: two tabs open, a save in the second tab erases the card and note saved in the first');
+}
+
+// Storage that opens fine but is full: the probe passes, the sheet itself cannot be written.
+{
+  const full = () => { const m = memStore(), set = m.setItem; m.setItem = function (k, v) { if (k === S.KEY && this.full) throw new Error('QuotaExceededError'); set.call(this, k, v); }; return m; };
+  const m = full(), w = wiredEnv(m, true); S.mount(w.doc, w.win, () => 'en', () => PUB).draw(); m.full = true;
+  ok(!/blocking storage/.test(w.body.innerHTML), 'storage full: no warning before anything is lost');
+  clickOn(w, { 'data-sp-toggle': PUB[0].id });
+  ok(/will not be kept/.test(w.body.innerHTML), 'storage full: adding a card that cannot be saved warns the reader');
+  const m2 = full(), w2 = wiredEnv(m2, true); S.mount(w2.doc, w2.win, () => 'en', () => PUB).draw();
+  clickOn(w2, { 'data-sp-toggle': PUB[0].id }); m2.full = true;
+  w2.on.input({ target: tgt({ 'data-sp-note': PUB[0].id }, { value: 'pain since Monday' }) });
+  ok(stored(m2).cards[PUB[0].id].note === '', 'storage full: the earlier saved sheet stays intact');
+  // KNOWN BUG 5: the note handler saves but never redraws, so the failed save is not shown.
+  knownBug(/will not be kept/.test(w2.body.innerHTML), 'space.js input handler: a note that cannot be saved (storage full) gives no warning');
+}
+
+// analytics: return visits, hidden tab, batching
+{
+  const s = memStore({ 'dawn-anon-id': 'old-id', 'dawn-last-visit': String(Date.now() - 3 * 86400000 - 1000) }), e = daEnv({ store: s }); e.DA.flush();
+  const r = e.sent.find(x => x.event === 'return_visit');
+  ok(!!r && r.properties.days_since_last === 3 && r.properties.is_returning === true && r.distinct_id === 'old-id', 'analytics: a return visit keeps the ID and reports whole days since the last one');
+}
+{ const e = daEnv(); e.fire('visibilitychange'); const before = e.sent.length;
+  e.w.document.visibilityState = 'hidden'; e.fire('visibilitychange');
+  ok(before === 0 && e.sent.length === 2, 'analytics: the queue is sent when the tab is hidden, not while it is visible'); }
+{ const e = daEnv(); for (let i = 0; i < 8; i++) e.DA.track('t' + i);
+  ok(e.sent.length === 10 && e.urls.length === 1, 'analytics: ten queued events leave as one batch'); }
+{ const e = daEnv({ store: memStore({ 'dawn-analytics-off': '1', 'dawn-anon-id': 'old-id' }) });
+  ok(e.DA.resetId() === '' && !('dawn-anon-id' in e.m.d) && e.sent.length === 0, 'analytics: reset while opted out deletes the old ID and makes no new one'); }
+
+// scripts/dawn-chrome.mjs is a CI gate: it must never pass silently. Run it with fetch replaced (no network).
+{
+  const run = (status, component, cmd) => {
+    const mock = 'globalThis.fetch=async()=>new Response(' + JSON.stringify(component) + ',{status:' + status + '})';
+    return require('child_process').spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(mock), path.join(__dirname, 'scripts/dawn-chrome.mjs')].concat(cmd || []), { encoding: 'utf8' });
+  };
+  const good1 = run(200, 'console.log("dawn-chrome: OK", process.argv[2], process.argv[3])');
+  ok(good1.status === 0 && good1.stdout.trim() === 'dawn-chrome: OK check ' + __dirname, 'dawn-chrome wrapper: runs `check` on this repo by default and passes on OK: ' + good1.stdout + good1.stderr);
+  const down = run(503, 'x'); ok(down.status === 1 && /HTTP 503/.test(down.stderr), 'dawn-chrome wrapper: component not reachable → fails and says why');
+  const drift = run(200, 'console.error("drift"); process.exit(3)'); ok(drift.status === 3 && /drift/.test(drift.stderr), 'dawn-chrome wrapper: a failed check keeps its exit code and message');
+  const silent = run(200, ''); ok(silent.status === 1 && /did not run/.test(silent.stderr), 'dawn-chrome wrapper: a component that says nothing is a failure, not a pass');
+}
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => crypto.createHash('md5').update(b).digest('hex');
