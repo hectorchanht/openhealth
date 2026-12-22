@@ -597,6 +597,139 @@ knownBug(mut(c => { c.zh.know.push('每日 5 毫升'); c.en.know.push('x'); }).s
 // checked / review date is accepted.
 knownBug(mut(c => { c.checked = '2026-02-30'; }).some(p => /checked/.test(p)), 'cards.js validDate: impossible date 2026-02-30 accepted as checked');
 
+// --- coverage burn 2026-12-21: the two inline scripts of index.html, run in a fake browser ---------
+// Until now only their text was matched; here they execute: what leaves the device (analytics) and page boot.
+const vm = require('vm');
+const inline = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const bootSrc = inline.find(s => s.includes('function setLang(')), daSrc = inline.find(s => s.includes('window.DA ='));
+ok(!!bootSrc && !!daSrc, 'page has the boot script and the analytics script inline');
+
+// a page with the analytics script loaded; `sent` = every event that left the device
+function daEnv(o) {
+  o = o || {};
+  const m = o.store || memStore(), sent = [], on = {}, urls = [];
+  const add = (t, f) => { (on[t] = on[t] || []).push(f); };
+  const take = (url, body) => { urls.push(url); JSON.parse(body).batch.forEach(e => sent.push(e)); };
+  const w = { localStorage: m, innerWidth: 400, addEventListener: add, URL, Date, JSON, Math, parseInt,
+    crypto: { randomUUID: () => crypto.randomUUID() },
+    location: { href: 'https://openhealth.dawnstudio.app/?q=secret#card-x', origin: 'https://openhealth.dawnstudio.app', host: 'openhealth.dawnstudio.app', pathname: '/' },
+    document: { documentElement: { lang: 'en' }, visibilityState: 'visible', addEventListener: add },
+    navigator: { doNotTrack: o.dnt ? '1' : null, sendBeacon: o.noBeacon ? () => false : (u, b) => { take(u, b.text0); return true; } },
+    Blob: function (parts) { this.text0 = parts.join(''); },
+    fetch: (u, i) => { take(u, i.body); return Promise.resolve(); },
+    setInterval: () => 1, clearInterval() {} };
+  w.window = w;
+  vm.runInNewContext(daSrc, w);
+  const fire = (t, e) => (on[t] || []).forEach(f => f(e || {}));
+  return { w, m, sent, urls, on, fire, DA: w.DA, names: () => sent.map(e => e.event) };
+}
+{
+  const e = daEnv(); e.DA.flush();
+  ok(e.names().join() === 'session_start,pageview', 'analytics: a first visit sends session_start and pageview: ' + e.names());
+  ok(e.urls.every(u => u === 'https://us.i.posthog.com/batch/'), 'analytics: events go only to the PostHog batch endpoint');
+  ok(e.sent.every(x => x.properties.$ip === '0.0.0.0' && x.properties.$geoip_disable === true && x.properties.$process_person_profile === false), 'analytics: every event masks the IP, disables geo-IP and creates no person profile');
+  ok(e.sent.every(x => x.distinct_id === e.m.d['dawn-anon-id'] && /^[0-9a-f-]{36}$/.test(x.distinct_id)), 'analytics: the only identifier is the random anonymous UUID');
+  ok(!JSON.stringify(e.sent).includes('secret') && !JSON.stringify(e.sent).includes('card-x'), 'analytics: the URL query and #card hash (which health card is read) are not sent');
+  e.DA.track('t', { $ip: '1.2.3.4', $set: { email: 'a@b.co' }, plain: 1 }); e.DA.flush();
+  const p = e.sent[e.sent.length - 1].properties;
+  ok(p.$ip === '0.0.0.0' && !('$set' in p) && p.plain === 1, 'analytics: $-prefixed caller props are dropped');
+}
+{ const e = daEnv({ dnt: true }); e.DA.track('x'); e.DA.flush(); e.fire('pagehide');
+  ok(e.sent.length === 0 && !('dawn-anon-id' in e.m.d), 'analytics: Do-Not-Track sends nothing and stores no ID'); }
+{ const e = daEnv({ store: memStore({ 'dawn-analytics-off': '1' }) }); e.DA.track('x'); e.DA.flush(); e.fire('pagehide');
+  ok(e.sent.length === 0 && !('dawn-anon-id' in e.m.d), 'analytics: a stored opt-out sends nothing on the next visit'); }
+{ const e = daEnv(); e.DA.setOptOut(true); const n = e.sent.length;
+  e.DA.track('x'); e.DA.flush(); e.fire('error', { message: 'boom' }); e.fire('pagehide');
+  ok(e.sent.length === n && e.m.d['dawn-analytics-off'] === '1' && !('dawn-anon-id' in e.m.d), 'analytics: after opting out nothing more is sent and the ID is deleted'); }
+{ const e = daEnv(); const a = e.m.d['dawn-anon-id'], b = e.DA.resetId(); e.DA.track('x'); e.DA.flush();
+  ok(a !== b && e.sent.filter(x => x.event === 'x')[0].distinct_id === b && e.sent[0].distinct_id === a, 'analytics: reset gives a new ID; pending events leave under the old one'); }
+{ const e = daEnv(); e.fire('pagehide'); e.fire('pagehide');
+  ok(e.names().filter(n => n === 'session_end').length === 1, 'analytics: leaving the page sends session_end once'); }
+{ const e = daEnv({ noBeacon: true }); e.DA.flush(); ok(e.sent.length === 2, 'analytics: a refused beacon falls back to fetch'); }
+{ const s = memStore(); s.getItem = s.setItem = s.removeItem = () => { throw new Error('blocked'); };
+  let threw = false; try { daEnv({ store: s }).DA.flush(); } catch (x) { threw = true; }
+  ok(!threw, 'analytics: blocked storage never breaks the page'); }
+{
+  const e = daEnv();
+  e.fire('error', { message: 'Uncaught Error: bad "my chest pain" for jo@example.com 85212345678 at https://x.test/a?token=abc', filename: 'https://openhealth.dawnstudio.app/space.js?v=9#z', lineno: 3, colno: 4 });
+  const p = (e.sent.find(x => x.event === 'error') || { properties: {} }).properties;
+  ok(p.source === '/space.js' && p.line === 3 && !/chest|jo@|85212345678|token/.test(p.message || 'chest'), 'analytics: error text is scrubbed of quoted text, e-mail, long numbers and URL query: ' + p.message);
+  const again = { message: 'same', lineno: 1 }; e.fire('error', again); e.fire('error', again);
+  ok(e.sent.filter(x => x.properties.message === 'same').length === 1, 'analytics: the same error is sent once');
+  for (let i = 0; i < 9; i++) e.fire('unhandledrejection', { reason: 'r' + i });
+  ok(e.names().filter(n => n === 'error').length === 5, 'analytics: at most 5 errors per page load');
+}
+{
+  const e = daEnv(), link = href => ({ href, getAttribute: () => null, parentNode: null, closest() { return this; } });
+  e.fire('click', { target: link('https://www.ha.org.hk/page?Content_ID=10051') });
+  e.fire('click', { target: link('https://openhealth.dawnstudio.app/#card-hk-palliative-services') });
+  e.fire('click', { target: { getAttribute: k => k === 'data-cta' ? 'go' : null, closest: () => null } });
+  e.DA.flush();
+  const out = e.sent.filter(x => x.event === 'outbound');
+  ok(out.length === 1 && out[0].properties.dest === 'www.ha.org.hk' && !JSON.stringify(e.sent).includes('10051'), 'analytics: an outbound click sends the host only, never the page; a card link sends nothing');
+  ok(!JSON.stringify(e.sent).includes('palliative'), 'analytics: which card was opened is not sent');
+  ok(e.sent.some(x => x.event === 'cta_click' && x.properties.cta_id === 'go'), 'analytics: a data-cta click is counted by its id');
+}
+
+// page boot: language choice, card rendering, deep links
+function bootEnv(o) {
+  o = o || {};
+  const els = {}, on = {}, m = o.store || memStore(), replaced = [], halls = [];
+  const el = id => els[id] = els[id] || { id, innerHTML: '', attrs: {}, on: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, addEventListener(t, f) { this.on[t] = f; } };
+  ['what', 'road', 'halls', 'btn-en', 'btn-zh', 'space-body'].forEach(el);
+  const label = { textContent: '', getAttribute: () => 'promise' };
+  const det = { open: false, closest: () => ({ id: 'card-' + PUB[0].id }) };
+  const card = els['card-' + PUB[0].id] = { matches: s => s === 'article.hc', querySelector: () => det, scrolled: 0, scrollIntoView() { this.scrolled++; } };
+  // a redraw of the halls closes every card, as real innerHTML does
+  Object.defineProperty(els.halls, 'innerHTML', { get: () => halls[halls.length - 1] || '', set(v) { halls.push(v); det.open = false; } });
+  const w = { URL, URLSearchParams, Date, localStorage: m, CSS: { escape: s => s },
+    location: { href: 'https://openhealth.dawnstudio.app/' + (o.search || '') + (o.hash || ''), search: o.search || '', hash: o.hash || '' },
+    history: { replaceState(a, b, u) { replaced.push(String(u)); } }, addEventListener(t, f) { on[t] = f; },
+    document: { documentElement: {}, getElementById: id => els[id] || null, addEventListener() {}, createElement: () => el('new'),
+      querySelectorAll: s => s === '[data-i18n]' ? [label] : /\[open\]/.test(s) ? (det.open ? [det] : []) : [],
+      querySelector: s => s === '#card-' + PUB[0].id + ' details.more' ? det : null },
+    OpenHealthCards: o.noCards ? undefined : C, OpenHealthSpace: o.noSpace ? undefined : S };
+  w.window = w;
+  vm.runInNewContext(bootSrc, w);
+  return { w, els, on, m, replaced, det, card, label, html: () => els.halls.innerHTML, lang: () => w.document.documentElement.lang };
+}
+{
+  const e = bootEnv();
+  ok(e.lang() === 'en' && e.html() === C.renderHTML('en', new Date()) && e.label.textContent === I.en.promise, 'boot: English by default, with every card rendered');
+  ok(/is empty/.test(e.els['space-body'].innerHTML), 'boot: the Space is drawn');
+  e.det.open = true; e.els['btn-zh'].on.click();
+  ok(e.lang() === 'zh-Hant' && e.html() === C.renderHTML('zh', new Date()) && e.label.textContent === I.zh.promise, 'switch to 繁中: page language, text and cards all change');
+  ok(e.els['space-body'].innerHTML.includes(S.UI.zh.empty), 'switch to 繁中: the Space follows');
+  ok(e.els['btn-zh'].attrs['aria-pressed'] === 'true' && e.els['btn-en'].attrs['aria-pressed'] === 'false', 'switch to 繁中: buttons report the pressed state');
+  ok(e.det.open, 'switch language: a card the reader had open stays open');
+  ok(e.m.d['openhealth-lang'] === 'zh' && /\?lang=zh$/.test(e.replaced.pop()), 'switch to 繁中: remembered, and in the URL for sharing');
+  e.els['btn-en'].on.click(); ok(!/lang=/.test(e.replaced.pop()), 'switch back to English: lang leaves the URL');
+}
+ok(bootEnv({ store: memStore({ 'openhealth-lang': 'zh' }) }).lang() === 'zh-Hant', 'boot: the remembered language is used');
+ok(bootEnv({ search: '?lang=en', store: memStore({ 'openhealth-lang': 'zh' }) }).lang() === 'en', 'boot: ?lang= wins over the remembered language');
+ok(bootEnv({ search: '?lang=xx' }).lang() === 'en', 'boot: an unknown ?lang= falls back to English');
+{ const s = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() {} };
+  let e = null; try { e = bootEnv({ store: s }); } catch (x) {}
+  ok(!!e && e.html().includes('class="card hc"') && /blocking storage/.test(e.els['space-body'].innerHTML), 'boot: blocked storage still shows the cards and warns in the Space'); }
+{ let e = null; try { e = bootEnv({ noSpace: true }); } catch (x) {}
+  ok(!!e && e.html().includes('class="card hc"'), 'boot: space.js missing (shared module unreachable) still shows the health cards'); }
+{ let e = null; try { e = bootEnv({ noCards: true }); } catch (x) {}
+  ok(!!e && e.label.textContent === I.en.promise, 'boot: cards.js missing still shows the rest of the page'); }
+{ const e = bootEnv({ hash: '#card-' + PUB[0].id });
+  ok(e.det.open && e.card.scrolled === 1, 'deep link #card-<id>: opens the full card and scrolls to it');
+  e.det.open = false; e.on.hashchange(); ok(e.det.open, 'hashchange (a Space link): opens the card'); }
+{ let threw = false; try { bootEnv({ hash: '#%E0%A4%A' }); bootEnv({ hash: '#no-such-card' }); } catch (x) { threw = true; }
+  ok(!threw, 'a malformed or unknown hash does not break the page'); }
+{ // space.js without the shared module: the reader is told, nothing on the device is touched
+  const body = { innerHTML: '' }, w = { document: { getElementById: id => id === 'space-body' ? body : null } };
+  Object.defineProperty(w, 'localStorage', { get() { throw new Error('touched'); } });
+  let threw = false; try { vm.runInNewContext(spaceSrc, w); } catch (x) { threw = true; }
+  ok(!threw && !w.OpenHealthSpace && /could not load/.test(body.innerHTML) && /載入唔到/.test(body.innerHTML), 'shared module unreachable: space.js says so in both languages and touches no storage'); }
+// KNOWN BUG 3: flush() and endSession() do not re-check the opt-out flag, so an opt-out made in another tab
+// does not stop a tab that is already open from sending what it queued plus session_end.
+{ const e = daEnv(); e.m.setItem('dawn-analytics-off', '1'); e.fire('pagehide');
+  knownBug(e.sent.length === 0, 'index.html analytics: opt-out made in another tab, an open tab still sends ' + e.names().join('+') + ' on leaving'); }
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => crypto.createHash('md5').update(b).digest('hex');
