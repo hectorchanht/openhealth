@@ -108,3 +108,4 @@ Step 14 (2026-12-24), the walled pages on a real later day, and Nunavut's policy
 - Nunavut records: still no health-records page. The Government of Nunavut's Request for Access to Information form (gov.nu.ca, March 2024 PDF) loads and covers "my own personal information", but it is the general access form and does not mention health records, so `rcLast` is unchanged.
 - PEI records line: the form still served the Radware captcha. Read it by 2027-12-10 or remove it.
 - Carry-overs: as step 13; when Nunavut publishes its revised Medical Travel Policy, re-read the Nunavut line against it.
+- Scripts for the next re-check: `python3 scripts/recheck-walled.py --since <yyyymmdd>` (the walled pages, the cited Nunavut files' MD5s, tabled documents, new Hansards; needs pypdf) and `PLAYWRIGHT=<playwright module> node scripts/e2e.cjs <base-url> <step> <yyyy-mm-dd>` (375px and 1280px, EN and 繁中).
