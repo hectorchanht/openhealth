@@ -81,11 +81,11 @@ ol.road li{margin:0 0 10px}
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px;border-radius:4px}
 ::selection{background:#3fb68b55}
 .sp-add{margin-top:14px}
-.sp-btn{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--accent);border-radius:999px;background:var(--panel);color:var(--accent-soft);font:600 .9rem var(--sans);cursor:pointer}
-.sp-btn:hover{background:#3fb68b1f}
-.sp-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.sp-btn.sp-quiet{border-color:var(--line);color:var(--muted)}.sp-btn.sp-quiet:hover{color:var(--text);border-color:var(--muted);background:var(--panel2)}
-.sp-btn:disabled{opacity:.45;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--accent);border-radius:999px;background:var(--panel);color:var(--accent-soft);font:600 .9rem var(--sans);cursor:pointer}
+.btn:hover{background:#3fb68b1f}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.quiet{border-color:var(--line);color:var(--muted)}.btn.quiet:hover{color:var(--text);border-color:var(--muted);background:var(--panel2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 #space{scroll-margin-top:12px}
 .lead-line{margin:0 0 4px}
 .about{margin:0 0 14px;color:var(--muted)}
@@ -99,7 +99,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent-soft);outlin
 .sp-count{color:var(--accent-soft);font-weight:600;font-variant-numeric:tabular-nums;margin:0 0 12px}
 .sp-empty{color:var(--muted);padding:18px 20px;border:1px dashed var(--line);border-radius:var(--radius);margin:0 0 14px}
 .sp-row{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:0 0 14px;min-width:0}
-.sp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.sp-top .sp-btn{flex:0 0 auto;white-space:nowrap}
+.sp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.sp-top .btn{flex:0 0 auto;white-space:nowrap}
 .sp-top h3{font-size:1.08rem;margin:4px 0 8px;line-height:1.35;min-width:0;overflow-wrap:break-word}.sp-top h3 a{color:var(--text)}
 .sp-row fieldset{border:0;margin:6px 0 0;padding:0;min-width:0}
 .sp-row legend{font-size:.85rem;font-weight:700;margin:0 0 6px;padding:0}
@@ -118,7 +118,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent-soft);outlin
 .hc .review-none{color:#c9b9a3}.hc .review-none::before{border:1.5px dashed #c9b9a3;background:none}
 .hc .review-current{color:var(--accent-soft)}.hc .review-current::before{background:var(--accent)}
 .hc .review-outdated{color:#f2b872}.hc .review-outdated::before{background:#f2b872;box-shadow:0 0 0 2px #1d1812,0 0 0 3.5px #f2b872}
-@media print{body{background:none;color:#000}main>*:not(#space),.sp-actions,.sp-bridges-h,.sp-bridges,.sp-btn{display:none!important}
+@media print{body{background:none;color:#000}main>*:not(#space),.sp-actions,.sp-bridges-h,.sp-bridges,.btn{display:none!important}
 #space,#space *{color:#000!important}#space{padding:0}.sp-row{background:none;border-color:#999;break-inside:avoid}.sp-top h3 a,.sp-q,.sp-q.on,.sp-count,.sp-privacy,section.block>p{color:#000}.sp-q:not(.on){display:none}.sp-note textarea{background:none;border-color:#999}}
 </style>
   <link rel="canonical" href="https://openhealth.dawnstudio.app/">

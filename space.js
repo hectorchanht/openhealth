@@ -130,7 +130,7 @@
       var c = r.card, t = c[l];
       out += '<article class="sp-row" data-sp-row="' + esc(c.id) + '">' +
         '<div class="sp-top"><h3><a href="#card-' + esc(c.id) + '">' + esc(t.title) + '</a></h3>' +
-        '<button type="button" class="sp-btn sp-quiet" data-sp-toggle="' + esc(c.id) + '">' + esc(u.remove) + '</button></div>' +
+        '<button type="button" class="btn quiet" data-sp-toggle="' + esc(c.id) + '">' + esc(u.remove) + '</button></div>' +
         (r.updated ? '<p class="sp-warn">' + esc(u.updated) + '</p>' : '') +
         '<fieldset><legend>' + esc(u.pick) + '</legend>' +
         t.ask.map(function (q, i) {
@@ -141,8 +141,8 @@
         '</article>';
     });
     if (v.orphans.length) out += '<p class="sp-warn">' + esc(u.orphan(v.orphans.length)) + '</p>';
-    out += '<div class="sp-actions"><button type="button" class="sp-btn" data-sp-print' + (v.rows.length ? '' : ' disabled') + '>' + esc(u.print) + '</button>' +
-      '<button type="button" class="sp-btn sp-quiet" data-sp-forget' + (Object.keys(s.cards).length || flags.bad ? '' : ' disabled') + '>' + esc(u.forget) + '</button></div>' +
+    out += '<div class="sp-actions"><button type="button" class="btn" data-sp-print' + (v.rows.length ? '' : ' disabled') + '>' + esc(u.print) + '</button>' +
+      '<button type="button" class="btn quiet" data-sp-forget' + (Object.keys(s.cards).length || flags.bad ? '' : ' disabled') + '>' + esc(u.forget) + '</button></div>' +
       '<p class="sp-privacy">' + esc(u.privacy) + '</p>' +
       '<h3 class="sp-bridges-h">' + esc(u.bridgesH) + '</h3><ul class="sp-bridges">' +
       BRIDGES.map(function (b) { return '<li><a href="' + esc(b.url) + '" rel="noopener">' + esc(b[l]) + '</a></li>'; }).join('') + '</ul>';
@@ -162,7 +162,7 @@
       Array.prototype.forEach.call(doc.querySelectorAll('article.hc[data-card]'), function (a) {
         var id = a.getAttribute('data-card'), on = !!state.cards[id];
         var b = a.querySelector('[data-sp-toggle]');
-        if (!b) { b = doc.createElement('button'); b.type = 'button'; b.className = 'sp-btn sp-add'; b.setAttribute('data-sp-toggle', id); a.appendChild(b); }
+        if (!b) { b = doc.createElement('button'); b.type = 'button'; b.className = 'btn sp-add'; b.setAttribute('data-sp-toggle', id); a.appendChild(b); }
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.textContent = on ? u.added : u.add;
       });
