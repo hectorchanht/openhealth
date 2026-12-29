@@ -827,6 +827,83 @@ ok(JSON.stringify(S.togglePick(S.empty(), 'not-saved', 0)) === JSON.stringify(S.
   const silent = run(200, ''); ok(silent.status === 1 && /did not run/.test(silent.stderr), 'dawn-chrome wrapper: a component that says nothing is a failure, not a pass');
 }
 
+// --- coverage burn 2026-12-28: what the site publishes (functions/_middleware.js) and what the page needs ---
+// The middleware is an ES module with JSON imports that only Cloudflare's bundler resolves, so its two imports are
+// handed in and its own code runs unchanged.
+const routes = JSON.parse(fs.readFileSync(path.join(__dirname, '_routes.json'), 'utf8'));
+const mwSrc = fs.readFileSync(path.join(__dirname, 'functions/_middleware.js'), 'utf8');
+function loadMiddleware(config) {
+  const body = mwSrc.replace(/^import .*$/gm, '').replace(/^export (?=const|function|async)/gm, '');
+  return new Function('routes', 'config', body + '\nreturn { isPublic, onRequest };')(routes, config);
+}
+const MW = loadMiddleware(JSON.parse(fs.readFileSync(path.join(__dirname, 'dawn-publish.json'), 'utf8')));
+{
+  const repoOnly = ['/test.js', '/README.md', '/README.en.md', '/_routes.json', '/dawn-publish.json', '/functions/_middleware.js', '/.smoke/check-site.py',
+    '/.github/workflows/test.yml', '/scripts/e2e.cjs', '/scripts/recheck-walled.py', '/.planning/x.md', '/.git/config', '/.env'];
+  repoOnly.forEach(p => ok(!MW.isPublic(p), 'publish: repo-only ' + p + ' is not public'));
+  ['/test', '/README', '/test.js/', '/test.js.html', '/test.js/index.html', '/%74est.js', '//test.js', '/TEST.JS', '/cards.js/../test.js', '/cards.jsx', '/space.js.bak', '/no-such-page']
+    .forEach(p => ok(!MW.isPublic(p), 'publish: ' + p + ' (another spelling / look-alike) is not public'));
+  ['/', '/index', '/index.html', '/404', '/404.html'].concat(routes.exclude).forEach(p => ok(MW.isPublic(p), 'publish: ' + p + ' is public'));
+  // the allowlist against the files: nothing listed is missing, everything the page asks for is listed
+  const fileOf = p => p === '/' ? 'index.html' : p === '/404' ? '404.html' : p.slice(1);
+  routes.exclude.forEach(p => ok(fs.existsSync(path.join(__dirname, fileOf(p))), 'publish: allowlisted ' + p + ' exists in the repo'));
+  ok(routes.include.join() === '/*' && !routes.exclude.some(p => p.includes('*')), 'publish: every path goes through the gate, and no allowlist entry is a wildcard');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'site.webmanifest'), 'utf8'));
+  const markup = page.replace(/<script>[\s\S]*?<\/script>/g, '');
+  const wanted = [...markup.matchAll(/\b(?:href|src)="(\/(?!\/)[^"#?]*)/g)].map(m => m[1])
+    .concat([...markup.matchAll(/content="https:\/\/openhealth\.dawnstudio\.app(\/[^"]*)"/g)].map(m => m[1]), manifest.start_url, manifest.icons.map(i => i.src));
+  ok(['/cards.js', '/space.js', '/og.png', '/site.webmanifest', '/icon-512.png'].every(p => wanted.includes(p)), 'publish: the scan sees the scripts, share image, manifest and icons');
+  [...new Set(wanted)].forEach(p => ok(routes.exclude.includes(p), 'publish: ' + p + ', used by the page, is on the allowlist (else it answers 404 live)'));
+}
+async function publishTests() {
+  const call = async (mw, p, method) => {
+    const asked = [], r = { nexts: 0, asked };
+    r.res = await mw.onRequest({ request: new Request('https://openhealth.dawnstudio.app' + p, { method: method || 'GET' }),
+      env: { ASSETS: { fetch: async u => { asked.push(String(u)); return new Response('NOT FOUND PAGE', { status: 200, headers: { etag: 'x' } }); } } },
+      next: async () => { r.nexts++; return new Response('FILE'); } });
+    return r;
+  };
+  const priv = await call(MW, '/test.js?v=1');
+  ok(priv.nexts === 0 && priv.res.status === 404 && await priv.res.text() === 'NOT FOUND PAGE', 'publish: a repo-only path answers 404 with the not-found page; the file is never fetched');
+  ok(priv.asked.join() === 'https://openhealth.dawnstudio.app/404', 'publish: only /404 is read, whatever path was asked for: ' + priv.asked);
+  ok(priv.res.headers.get('cache-control') === 'no-store' && priv.res.headers.get('x-content-type-options') === 'nosniff' && /text\/html/.test(priv.res.headers.get('content-type')), 'publish: the 404 is not cached and is served as HTML');
+  const head = await call(MW, '/README.md', 'HEAD');
+  ok(head.res.status === 404 && head.res.body === null, 'publish: HEAD on a repo-only path is a 404 with no body');
+  const pub = await call(MW, '/index.html');
+  ok(pub.nexts === 1 && pub.asked.length === 0 && await pub.res.text() === 'FILE', 'publish: a public path goes straight through');
+  const fn = loadMiddleware({ functions: ['/api/*'] });
+  ok((await call(fn, '/api/x')).nexts === 1 && (await call(fn, '/apix')).nexts === 0, 'publish: a declared function route passes, a look-alike does not');
+}
+
+// every button class the scripts write has a style in the page (the .sp-btn → .btn rename touched three files)
+{
+  const css = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+  const sheet = S.renderHTML(st3, PUB, 'en', { bad: true, noStore: true }) + spaceSrc.match(/b\.className = '[^']*'/)[0].replace(/b\.className = '([^']*)'/, '<button class="$1">');
+  const used = [...new Set([...sheet.matchAll(/<button[^>]*class="([^"]*)"/g)].flatMap(m => m[1].split(' ')))];
+  ok(used.includes('btn') && used.every(c => new RegExp('\\.' + c + '(?![\\w-])').test(css)), 'every Space button class is styled in the page: ' + used);
+}
+
+// search engines: robots.txt and the sitemap point at the one canonical page
+{
+  const robots = fs.readFileSync(path.join(__dirname, 'robots.txt'), 'utf8'), map = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
+  const canonical = (page.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+  ok([...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]).join() === canonical, 'sitemap lists exactly the canonical URL');
+  ok(robots.includes('Sitemap: ' + canonical + 'sitemap.xml') && !/^Disallow: \/\s*$/m.test(robots), 'robots.txt names the sitemap and does not block the site');
+}
+
+// scripts/recheck-walled.py decides whether a health card's source still says what the card rests on. No network: get() is replaced.
+{
+  const py = ['import importlib.util, sys, hashlib', 'sys.dont_write_bytecode = True',
+    's = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)',
+    'def on(code, body): r.get = lambda u: (code, body)',
+    'on("200", b"<title>Radware</title>"); print(r.wall("u"))', 'on("403", b"Just a moment..."); print(r.wall("u"))',
+    'on("200", b"real page"); print(r.wall("u"))', 'on("522", b""); print(r.wall("u"))',
+    'h = hashlib.md5(b"pdf").hexdigest()', 'on("200", b"pdf"); print(r.cited(("u", h)))', 'on("200", b"new pdf"); print(r.cited(("u", h)))', 'on("000", b""); print(r.cited(("u", h)))'].join('\n');
+  const r = require('child_process').spawnSync('python3', ['-c', py, path.join(__dirname, 'scripts/recheck-walled.py')], { encoding: 'utf8' });
+  ok(r.status === 0 && r.stdout.trim().split('\n').join('|') === 'WALLED 200 u|WALLED 403 u|LOADED 200 u|DOWN 522 u|same 200 u|CHANGED 200 u|DOWN 000 u',
+    'recheck-walled: a bot wall is never "LOADED", an edited source is "CHANGED", an unreachable one is "DOWN": ' + r.stdout + (r.stderr || r.error || ''));
+}
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => crypto.createHash('md5').update(b).digest('hex');
@@ -849,7 +926,7 @@ async function live() {
   }
 }
 
-(process.argv.includes('--live') ? live() : Promise.resolve()).catch(e => ok(false, 'live: ' + e.message)).then(() => {
+publishTests().then(() => process.argv.includes('--live') ? live() : undefined).catch(e => ok(false, 'async tests: ' + (e.stack || e.message))).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed' + (knownBugs ? ', ' + knownBugs + ' known bugs (see KNOWN BUG lines)' : ''));
   process.exit(failed ? 1 : 0);
 });
