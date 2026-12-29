@@ -904,6 +904,121 @@ async function publishTests() {
     'recheck-walled: a bot wall is never "LOADED", an edited source is "CHANGED", an unreachable one is "DOWN": ' + r.stdout + (r.stderr || r.error || ''));
 }
 
+// --- coverage pass 2026-12-29: the page's own text and links, the not-found page, and the monitors themselves ---
+const markup = page.replace(/<script>[\s\S]*?<\/script>/g, '');
+const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+{
+  // setLang skips a key it cannot find, so a missing string is an empty heading or paragraph, with no error
+  const keys = [...new Set([...markup.matchAll(/data-i18n="([^"]+)"/g)].map(m => m[1]))];
+  ok(keys.length > 15, 'page text: the scan sees the data-i18n labels: ' + keys.length);
+  ['en', 'zh'].forEach(l => {
+    const blank = keys.filter(k => typeof I[l][k] !== 'string' || !I[l][k].trim());
+    ok(blank.length === 0, 'page text: every label in the page has ' + l + ' text; missing: ' + blank);
+    ok(I[l].what.length === I.en.what.length && I[l].what.every(x => x.length === 2 && x[0] && x[1]) && I[l].road.length === I.en.road.length && I[l].road.every(Boolean), 'page text: ' + l + ' "what it is" and roadmap have every entry');
+  });
+  // links inside the page: each #target exists once the cards and the Space are drawn, and no id is used twice
+  ['en', 'zh'].forEach(l => {
+    const html = markup + C.renderHTML(l, NOW) + S.renderHTML(st, PUB, l);
+    const all = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]), links = [...html.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
+    ok(links.length >= PACK && links.every(x => all.includes(x)), 'links: ' + l + ' every in-page link has its target; dangling: ' + links.filter(x => !all.includes(x)));
+    ok(new Set(all).size === all.length, 'links: ' + l + ' no id is used twice: ' + all.filter((x, i) => all.indexOf(x) !== i));
+  });
+  ok(C.HALLS.every(h => (markup.match(/<nav class="halls-nav"[\s\S]*?<\/nav>/) || [''])[0].includes('href="#hall-' + h.id + '"')), 'links: the hall menu reaches all four halls');
+}
+{ // the sheet survives a language switch: what the reader ticked and wrote is still there, and storage is unchanged
+  const id = PUB[0].id, saved = JSON.stringify({ v: 1, cards: { [id]: { saved: PUB[0].checked, pick: [1], note: '發燒 since Monday' } } });
+  const e = bootEnv({ store: memStore({ [S.KEY]: saved }) });
+  e.els['btn-zh'].on.click(); const h = e.els['space-body'].innerHTML;
+  ok(h.includes('發燒 since Monday') && h.includes(PUB[0].zh.title) && (h.match(/ checked>/g) || []).length === 1, 'switch to 繁中: the sheet keeps the card, the tick and the note');
+  ok(e.m.d[S.KEY] === saved, 'switch to 繁中: the stored sheet is unchanged'); }
+{ // 404.html answers for any path at any depth, so everything in it must be root-absolute or a full URL
+  const nf = fs.readFileSync(path.join(__dirname, '404.html'), 'utf8');
+  const refs = [...nf.matchAll(/\b(?:href|src)="([^"]*)"/g)].map(m => m[1]);
+  ok(refs.includes('/') && refs.every(u => /^\/|^https:\/\//.test(u)), 'not-found page: links home, and no link depends on the path asked for: ' + refs);
+  ok(/<meta name="robots" content="noindex">/.test(nf) && /This page is not here/.test(nf) && /找不到這一頁/.test(nf), 'not-found page: not indexed, and readable in both languages without its script'); }
+{ // paper sheet: only the sheet, its ticked questions and the note
+  const print = (allCss.match(/@media print\{([\s\S]*)$/m) || ['', ''])[1];
+  const hidden = (print.match(/([^{}]*)\{display:none!important\}/) || ['', ''])[1].split(',');
+  ok(['main>*:not(#space)', '.sp-actions', '.sp-bridges', '.btn'].every(s => hidden.includes(s)) && !hidden.some(s => /^(#space|\.sp-row|\.sp-note)/.test(s)), 'print: the rest of the page and the buttons are hidden, the sheet is not: ' + hidden);
+  ok(/\.sp-q:not\(\.on\)\{display:none\}/.test(print), 'print: only the ticked questions are printed');
+  // KNOWN BUG 6: the note prints as its 3-row textarea, so the lines past the box are cut off the paper
+  // (Chromium, print media, 12-line note: 94 px shown of 318 px). Fixed by sizing the box to its text or printing the text itself.
+  const outside = S.renderHTML(st, PUB, 'en').replace(/<textarea[\s\S]*?<\/textarea>/g, '').includes('&lt;b&gt;x&lt;/b&gt;');
+  knownBug(/field-sizing:\s*content/.test(allCss) || outside, 'index.html print: a note longer than its box is cut off on the printed sheet'); }
+{ // KNOWN BUG 7: an address too long for a 320 px phone cannot wrap (17 px sideways scroll in 繁中 with ca-health-records open)
+  const long = C.CARDS.filter(c => ['en', 'zh'].some(l => c[l].know.concat(c[l].flags, c[l].ask).some(t => /[!-~]{28,}/.test(t)))).map(c => c.id);
+  const wraps = /(?:^|\})\s*(?:body|\.card|\.hc|\.hc ul|\.hc li)\{[^}]*overflow-wrap:\s*(?:anywhere|break-word)/m.test(allCss);
+  knownBug(!long.length || wraps, 'index.html .hc li: a long web address does not wrap, the page scrolls sideways at 320 px: ' + long); }
+
+{ // a card id is a public address (#card-<id>, shared links) and the key of a reader's saved sheet: renaming one breaks both
+  const shipped = 'baby-fever milestones hk-maternal-child-health-centre hk-childhood-immunisation hk-antenatal-postnatal falls memory hk-specialist-referral hk-family-medicine-clinic hk-elderly-health-voucher blood-pressure sleep-apnoea hk-ae-triage hk-night-before-ae ca-811-nurse-line ca-family-doctor ca-specialist-referral ca-health-records palliative-care advance-directive-hk hk-palliative-services';
+  const gone = shipped.split(' ').filter(id => !C.CARDS.some(c => c.id === id));
+  ok(gone.length === 0, 'card ids: every id ever published is still in the pack (add new ids to this list; a rename orphans saved sheets): ' + gone);
+}
+{ // what search results and shared links show, and safe links out
+  const meta = (a, n) => (markup.match(new RegExp('<meta ' + a + '="' + n + '" content="([^"]*)"')) || [])[1] || '';
+  const title = (markup.match(/<title>([^<]*)<\/title>/) || [])[1] || '', desc = meta('name', 'description');
+  ok(/^OpenHealth — /.test(title) && [meta('property', 'og:title'), meta('name', 'twitter:title')].every(t => t === title), 'share text: page, og and twitter titles are the same: ' + title);
+  ok(/^OpenHealth /.test(desc) && /never diagnosis/.test(desc) && [meta('property', 'og:description'), meta('name', 'twitter:description')].every(d => d === desc), 'share text: the three descriptions are the same and say "never diagnosis"');
+  ['en', 'zh'].forEach(l => { const out = C.renderHTML(l, NOW).match(/<a [^>]*href="https:[^>]*>/g) || [];
+    ok(out.length >= PACK && out.every(a => /rel="noopener"/.test(a) && /target="_blank"/.test(a)), 'links: ' + l + ' every source opens in a new tab with rel=noopener'); });
+}
+{ // text colours stay readable (WCAG AA, 4.5:1) on the page and on a card
+  const col = n => (allCss.match(new RegExp('--' + n + ':#([0-9a-f]{6})')) || [])[1] || '000000';
+  const lum = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(col(a)), lum(col(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  ['text', 'muted', 'accent-soft'].forEach(f => ['bg', 'panel'].forEach(b => ok(ratio(f, b) >= 4.5, 'contrast: --' + f + ' on --' + b + ' is at least 4.5:1: ' + ratio(f, b).toFixed(1))));
+}
+
+// the monitors: each workflow still runs its check, on its schedule, and cannot go green on a failure
+{
+  const wf = n => fs.readFileSync(path.join(__dirname, '.github/workflows', n + '.yml'), 'utf8').replace(/(^|\s)#.*$/gm, '$1');
+  const T = wf('test'), M = wf('smoke'), P = wf('dawn-publish');
+  ok(/run: node test\.js$/m.test(T) && /run: node scripts\/dawn-chrome\.mjs check$/m.test(T), 'monitor: test.yml runs this suite and the shared chrome check');
+  ok(/cron: '0 6 \* \* 1'/.test(T), 'monitor: test.yml runs weekly without a push (a card past its review date turns it red)');
+  ok(/run: python3 \.smoke\/check-site\.py$/m.test(M) && /cron: '17 6 \* \* \*'/.test(M), 'monitor: smoke.yml checks the live site every day');
+  ok(/dawn-publish\.mjs" check \.$/m.test(P) && /dawn-publish\.mjs" live \. --wait=\d+$/m.test(P), 'monitor: dawn-publish.yml checks the allowlist, then the live site');
+  [['test', T], ['smoke', M], ['dawn-publish', P]].forEach(([n, y]) => ok(/^  push:/m.test(y) && !/continue-on-error|\|\|\s*(true|:|exit 0)/.test(y), 'monitor: ' + n + '.yml runs on push and does not swallow a failure'));
+  const pin = (fs.readFileSync(path.join(__dirname, '.smoke/RESULTS.md'), 'utf8').match(/MD5 `([0-9a-f]{32})`/) || [])[1];
+  const got = crypto.createHash('md5').update(fs.readFileSync(path.join(__dirname, '.smoke/check-site.py'))).digest('hex');
+  ok(got === pin, 'monitor: .smoke/check-site.py is the unedited shared copy named in .smoke/RESULTS.md: ' + got);
+}
+{ // the daily smoke check goes red for each way a landing breaks (a small fixture site, no browser, no network)
+  const py = ['import importlib.util, json, os, shutil, sys, tempfile', 'sys.dont_write_bytecode = True',
+    's = importlib.util.spec_from_file_location("c", sys.argv[1]); c = importlib.util.module_from_spec(s); s.loader.exec_module(c)',
+    'good = \'<html lang="en"><head><link rel="canonical" href="https://x.test/"><meta property="og:image" content="https://x.test/og.png"></head><body><button>EN</button><button>繁中</button><h2>END GOAL</h2><h2>ROADMAP</h2><p>\' + "word " * 200 + \'</p><script src="/a.js"></script></body></html>\'',
+    'cases = {"good": good, "text": good.replace("word " * 200, ""), "goal": good.replace("END GOAL", ""), "roadmap": good.replace("ROADMAP", ""), "lang": good.replace("繁中", ""), "og": good.replace("og.png", "gone.png"), "assets": good.replace("/a.js", "/gone.js")}',
+    'out = {}', 'for name, html in cases.items():', '    d = tempfile.mkdtemp()', '    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(html); open(os.path.join(d, "a.js"), "w").close(); shutil.copy(sys.argv[2], os.path.join(d, "og.png"))',
+    '    c.render = lambda *a: None', '    out[name] = [n for n, ok, _ in c.check_repo(d, 800, None)[0] if not ok]', '    shutil.rmtree(d)', 'print(json.dumps(out))'].join('\n');
+  const r = require('child_process').spawnSync('python3', ['-c', py, path.join(__dirname, '.smoke/check-site.py'), path.join(__dirname, 'og.png')], { encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONUTF8: '1' }) });
+  let out = {}; try { out = JSON.parse(r.stdout); } catch (e) {}
+  ok(!!out.good && out.good.length === 0, 'smoke check: a good landing passes: ' + JSON.stringify(out.good) + (r.stderr || ''));
+  ['text', 'goal', 'roadmap', 'lang', 'og', 'assets'].forEach(k => ok(!!out[k] && out[k].join() === k, 'smoke check: a landing with broken ' + k + ' fails on exactly that: ' + out[k]));
+}
+{ // scripts/e2e.cjs exits non-zero on sideways scroll, a console error or a missing step (a stand-in browser replaces Playwright)
+  const run = (result, err, args) => {
+    const fake = "const r=" + JSON.stringify(result) + ",e=" + JSON.stringify(err || '') + ";const p={on(t,f){if(e&&t==='console')f({type:()=>'error',text:()=>e})},goto(){},waitForTimeout(){},evaluate:async()=>r,locator:()=>({filter:()=>({first:()=>({click(){}})})})};exports.chromium={launch:async()=>({newContext:async()=>({route(){},newPage:async()=>p}),close(){}})}";
+    const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'oh-e2e-')), f = path.join(dir, 'pw.cjs'); fs.writeFileSync(f, fake);
+    const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'scripts/e2e.cjs')].concat(args || ['https://x.test/', '14', '2026-12-24']), { encoding: 'utf8', env: Object.assign({}, process.env, { PLAYWRIGHT: f }) });
+    fs.rmSync(dir, { recursive: true, force: true }); return r;
+  };
+  const all = { status: true, body: true, road: true, noOverflow: true };
+  const good2 = run(all); ok(good2.status === 0 && (good2.stdout.match(/^ok /gm) || []).length === 4, 'e2e: two widths × two languages, all good → exit 0: ' + good2.stdout + good2.stderr);
+  Object.keys(all).forEach(k => ok(run(Object.assign({}, all, { [k]: false })).status === 1, 'e2e: ' + k + ' false → exit 1'));
+  ok(run(all, 'boom').status === 1, 'e2e: a console error → exit 1');
+  ok(run(all, '', ['https://x.test/']).status === 64, 'e2e: missing arguments → exit 64, never a pass');
+}
+{ // recheck-walled.py Hansard part: an unreadable transcript is reported, a mention is quoted (pypdf and the network replaced)
+  const py = ['import importlib.util, sys, types', 'sys.dont_write_bytecode = True',
+    's = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)',
+    'r.get = lambda u: ("200", b"x"); page = types.SimpleNamespace(extract_text=lambda: "The Medical\\n Travel  Policy is under review.")',
+    'sys.modules["pypdf"] = types.SimpleNamespace(PdfReader=lambda b: types.SimpleNamespace(pages=[page])); print(r.hansard("/f/a.pdf"))',
+    'def bad(b): raise ValueError("not a pdf")', 'sys.modules["pypdf"].PdfReader = bad; print(r.hansard("/f/b.pdf"))'].join('\n');
+  const r = require('child_process').spawnSync('python3', ['-c', py, path.join(__dirname, 'scripts/recheck-walled.py')], { encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONUTF8: '1' }) });
+  const l = r.stdout.trim().split('\n');
+  ok(r.status === 0 && /a\.pdf: …The Medical Travel Policy is under review/.test(l[0]) && /UNREAD \/f\/b\.pdf: not a pdf/.test(l[1]), 'recheck-walled: a policy mention is quoted, an unreadable transcript says UNREAD: ' + r.stdout + r.stderr);
+}
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => crypto.createHash('md5').update(b).digest('hex');
