@@ -974,7 +974,7 @@ const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m
 {
   const wf = n => fs.readFileSync(path.join(__dirname, '.github/workflows', n + '.yml'), 'utf8').replace(/(^|\s)#.*$/gm, '$1');
   const T = wf('test'), M = wf('smoke'), P = wf('dawn-publish');
-  ok(/run: node test\.js$/m.test(T) && /run: node scripts\/dawn-chrome\.mjs check$/m.test(T), 'monitor: test.yml runs this suite and the shared chrome check');
+  ok(/run: npm test$/m.test(T) && require('./package.json').scripts.test === 'node test.js' && /run: node scripts\/dawn-chrome\.mjs check$/m.test(T), 'monitor: test.yml runs this suite and the shared chrome check');
   ok(/cron: '0 6 \* \* 1'/.test(T), 'monitor: test.yml runs weekly without a push (a card past its review date turns it red)');
   ok(/run: python3 \.smoke\/check-site\.py$/m.test(M) && /cron: '17 6 \* \* \*'/.test(M), 'monitor: smoke.yml checks the live site every day');
   ok(/dawn-publish\.mjs" check \.$/m.test(P) && /dawn-publish\.mjs" live \. --wait=\d+$/m.test(P), 'monitor: dawn-publish.yml checks the allowlist, then the live site');
