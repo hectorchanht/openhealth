@@ -1,4 +1,5 @@
-// OpenHealth seam tests. `node test.js` (offline) or `node test.js --live` (also checks the deployed site).
+// OpenHealth seam tests. `node test.js` (reads one file from dawnstudio.app; with no network, point DAWN_SPACE_FILE at a
+// local copy of it) or `node test.js --live` (also checks the deployed site).
 // Fails if a card breaks the care guardrails, goes stale, loses a source, drops a hall,
 // if the page stops loading or rendering the cards, or if STATUS drifts from the shipped pack.
 'use strict';
@@ -7,9 +8,18 @@ const path = require('path');
 const crypto = require('crypto');
 const C = require('./cards.js');
 
-let failed = 0, passed = 0;
+let failed = 0, passed = 0, knownBugs = 0;
 function ok(cond, name) { if (cond) passed++; else { failed++; console.error('FAIL ' + name); } }
 const NOW = new Date();
+function finish() {
+  console.log(passed + ' passed, ' + failed + ' failed' + (knownBugs ? ', ' + knownBugs + ' known bugs (see KNOWN BUG lines)' : ''));
+  process.exit(failed ? 1 : 0);
+}
+// run a repo script in a child process / a repo Python script loaded as module `r`, without its main part
+const child = (cmd, args, env) => require('child_process').spawnSync(cmd, args, { encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONUTF8: '1' }, env) });
+const pyModule = (file, lines, args) => child('python3', ['-c', ['import importlib.util, sys', 'sys.dont_write_bytecode = True',
+  's = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)'].concat(lines).join('\n'), path.join(__dirname, file)].concat(args || []));
+function tmpDir(f) { const d = fs.realpathSync(fs.mkdtempSync(path.join(require('os').tmpdir(), 'oh-test-'))); try { return f(d); } finally { fs.rmSync(d, { recursive: true, force: true }); } }
 
 // --- rules on fixtures (prove the guards bite) ---------------------------------
 const good = JSON.parse(JSON.stringify(C.CARDS[0]));
@@ -416,10 +426,14 @@ const SHARED_URL = 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js';
 const SHARED_MD5 = 'b8cab9dd3a1ec3bad361a68d1af46e52';
 function loadShared() {
   let src;
-  if (process.env.DAWN_SPACE_FILE) src = fs.readFileSync(process.env.DAWN_SPACE_FILE);
-  else src = require('child_process').execFileSync(process.execPath, ['-e',
-    'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
-    (process.env.DAWN_SPACE_URL || SHARED_URL) + '?v=' + Date.now()]);
+  try {
+    if (process.env.DAWN_SPACE_FILE) src = fs.readFileSync(process.env.DAWN_SPACE_FILE);
+    else src = require('child_process').execFileSync(process.execPath, ['-e',
+      'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
+      (process.env.DAWN_SPACE_URL || SHARED_URL) + '?v=' + Date.now()]);
+  } catch (e) { // nothing after this can run without it: say so, count it, stop
+    ok(false, 'shared Dawn Space module not reachable; the tests after this point did not run (offline: set DAWN_SPACE_FILE)'); finish();
+  }
   const md5 = require('crypto').createHash('md5').update(src).digest('hex');
   ok(md5 === SHARED_MD5, 'shared Dawn Space md5 ' + md5 + ' == pinned ' + SHARED_MD5);
   const m = { exports: {} };
@@ -506,7 +520,6 @@ ok(/@media print/.test(page), 'sheet has a print layout');
 // --- coverage burn 2026-12-14: paths that had no test ---------------------------------------
 // A known bug is reported (KNOWN BUG …) but does not fail the suite; once product code is fixed the
 // line prints "now passes" — promote it to ok() then. Product code is not changed by these tests.
-let knownBugs = 0;
 function knownBug(cond, name) { if (cond) console.error('KNOWN BUG now passes, promote to ok(): ' + name); else { knownBugs++; console.error('KNOWN BUG ' + name); } }
 
 // the Space's browser wiring: click / change / input handlers, the only path that writes a reader's sheet
@@ -893,19 +906,22 @@ async function publishTests() {
 
 // scripts/recheck-walled.py decides whether a health card's source still says what the card rests on. No network: get() is replaced.
 {
-  const py = ['import importlib.util, sys, hashlib', 'sys.dont_write_bytecode = True',
-    's = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)',
+  const r = pyModule('scripts/recheck-walled.py', ['import hashlib',
     'def on(code, body): r.get = lambda u: (code, body)',
     'on("200", b"<title>Radware</title>"); print(r.wall("u"))', 'on("403", b"Just a moment..."); print(r.wall("u"))',
     'on("200", b"real page"); print(r.wall("u"))', 'on("522", b""); print(r.wall("u"))',
-    'h = hashlib.md5(b"pdf").hexdigest()', 'on("200", b"pdf"); print(r.cited(("u", h)))', 'on("200", b"new pdf"); print(r.cited(("u", h)))', 'on("000", b""); print(r.cited(("u", h)))'].join('\n');
-  const r = require('child_process').spawnSync('python3', ['-c', py, path.join(__dirname, 'scripts/recheck-walled.py')], { encoding: 'utf8' });
+    'h = hashlib.md5(b"pdf").hexdigest()', 'on("200", b"pdf"); print(r.cited(("u", h)))', 'on("200", b"new pdf"); print(r.cited(("u", h)))', 'on("000", b""); print(r.cited(("u", h)))']);
   ok(r.status === 0 && r.stdout.trim().split('\n').join('|') === 'WALLED 200 u|WALLED 403 u|LOADED 200 u|DOWN 522 u|same 200 u|CHANGED 200 u|DOWN 000 u',
     'recheck-walled: a bot wall is never "LOADED", an edited source is "CHANGED", an unreachable one is "DOWN": ' + r.stdout + (r.stderr || r.error || ''));
 }
 
 // --- coverage pass 2026-12-29: the page's own text and links, the not-found page, and the monitors themselves ---
 const markup = page.replace(/<script>[\s\S]*?<\/script>/g, '');
+// WCAG contrast of two rrggbb colours
+function contrast(a, b) {
+  const lum = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05);
+}
 const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
 {
   // setLang skips a key it cannot find, so a missing string is an empty heading or paragraph, with no error
@@ -965,8 +981,7 @@ const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m
 }
 { // text colours stay readable (WCAG AA, 4.5:1) on the page and on a card
   const col = n => (allCss.match(new RegExp('--' + n + ':#([0-9a-f]{6})')) || [])[1] || '000000';
-  const lum = h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const ratio = (a, b) => { const [x, y] = [lum(col(a)), lum(col(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const ratio = (a, b) => contrast(col(a), col(b));
   ['text', 'muted', 'accent-soft'].forEach(f => ['bg', 'panel'].forEach(b => ok(ratio(f, b) >= 4.5, 'contrast: --' + f + ' on --' + b + ' is at least 4.5:1: ' + ratio(f, b).toFixed(1))));
 }
 
@@ -984,13 +999,11 @@ const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m
   ok(got === pin, 'monitor: .smoke/check-site.py is the unedited shared copy named in .smoke/RESULTS.md: ' + got);
 }
 { // the daily smoke check goes red for each way a landing breaks (a small fixture site, no browser, no network)
-  const py = ['import importlib.util, json, os, shutil, sys, tempfile', 'sys.dont_write_bytecode = True',
-    's = importlib.util.spec_from_file_location("c", sys.argv[1]); c = importlib.util.module_from_spec(s); s.loader.exec_module(c)',
+  const r = pyModule('.smoke/check-site.py', ['import json, os, shutil, tempfile',
     'good = \'<html lang="en"><head><link rel="canonical" href="https://x.test/"><meta property="og:image" content="https://x.test/og.png"></head><body><button>EN</button><button>繁中</button><h2>END GOAL</h2><h2>ROADMAP</h2><p>\' + "word " * 200 + \'</p><script src="/a.js"></script></body></html>\'',
     'cases = {"good": good, "text": good.replace("word " * 200, ""), "goal": good.replace("END GOAL", ""), "roadmap": good.replace("ROADMAP", ""), "lang": good.replace("繁中", ""), "og": good.replace("og.png", "gone.png"), "assets": good.replace("/a.js", "/gone.js")}',
     'out = {}', 'for name, html in cases.items():', '    d = tempfile.mkdtemp()', '    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(html); open(os.path.join(d, "a.js"), "w").close(); shutil.copy(sys.argv[2], os.path.join(d, "og.png"))',
-    '    c.render = lambda *a: None', '    out[name] = [n for n, ok, _ in c.check_repo(d, 800, None)[0] if not ok]', '    shutil.rmtree(d)', 'print(json.dumps(out))'].join('\n');
-  const r = require('child_process').spawnSync('python3', ['-c', py, path.join(__dirname, '.smoke/check-site.py'), path.join(__dirname, 'og.png')], { encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONUTF8: '1' }) });
+    '    r.render = lambda *a: None', '    out[name] = [n for n, ok, _ in r.check_repo(d, 800, None)[0] if not ok]', '    shutil.rmtree(d)', 'print(json.dumps(out))'], [path.join(__dirname, 'og.png')]);
   let out = {}; try { out = JSON.parse(r.stdout); } catch (e) {}
   ok(!!out.good && out.good.length === 0, 'smoke check: a good landing passes: ' + JSON.stringify(out.good) + (r.stderr || ''));
   ['text', 'goal', 'roadmap', 'lang', 'og', 'assets'].forEach(k => ok(!!out[k] && out[k].join() === k, 'smoke check: a landing with broken ' + k + ' fails on exactly that: ' + out[k]));
@@ -1009,14 +1022,96 @@ const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m
   ok(run(all, '', ['https://x.test/']).status === 64, 'e2e: missing arguments → exit 64, never a pass');
 }
 { // recheck-walled.py Hansard part: an unreadable transcript is reported, a mention is quoted (pypdf and the network replaced)
-  const py = ['import importlib.util, sys, types', 'sys.dont_write_bytecode = True',
-    's = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)',
+  const r = pyModule('scripts/recheck-walled.py', ['import types',
     'r.get = lambda u: ("200", b"x"); page = types.SimpleNamespace(extract_text=lambda: "The Medical\\n Travel  Policy is under review.")',
     'sys.modules["pypdf"] = types.SimpleNamespace(PdfReader=lambda b: types.SimpleNamespace(pages=[page])); print(r.hansard("/f/a.pdf"))',
-    'def bad(b): raise ValueError("not a pdf")', 'sys.modules["pypdf"].PdfReader = bad; print(r.hansard("/f/b.pdf"))'].join('\n');
-  const r = require('child_process').spawnSync('python3', ['-c', py, path.join(__dirname, 'scripts/recheck-walled.py')], { encoding: 'utf8', env: Object.assign({}, process.env, { PYTHONUTF8: '1' }) });
+    'def bad(b): raise ValueError("not a pdf")', 'sys.modules["pypdf"].PdfReader = bad; print(r.hansard("/f/b.pdf"))']);
   const l = r.stdout.trim().split('\n');
   ok(r.status === 0 && /a\.pdf: …The Medical Travel Policy is under review/.test(l[0]) && /UNREAD \/f\/b\.pdf: not a pdf/.test(l[1]), 'recheck-walled: a policy mention is quoted, an unreadable transcript says UNREAD: ' + r.stdout + r.stderr);
+}
+
+// --- coverage burn 2027-01-01: the offline copy, the language hop, the theme switch, and the scripts nobody ran ---
+{ // sw.js lists what the first visit saves. A file the page needs but the list lacks is a broken page without a network.
+  const run = { self: {}, loaded: [], importScripts(u) { run.loaded.push(u); } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8'), run);
+  const saved = [...run.self.DAWN_OFFLINE];
+  ok(run.loaded.join() === 'https://dawnstudio.app/lib/dawn-offline/v1/dawn-offline-sw.js', 'offline: sw.js runs the one shared worker: ' + run.loaded);
+  const scripts = [...markup.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m => m[1]);
+  const icons = [...markup.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map(m => m[1]);
+  const manIcons = JSON.parse(fs.readFileSync(path.join(__dirname, 'site.webmanifest'), 'utf8')).icons.map(i => i.src);
+  ok(scripts.length >= 5 && icons.length >= 5, 'offline: the scan sees the scripts and icons of the page: ' + scripts.length + ', ' + icons.length);
+  [...new Set(['/'].concat(scripts, icons, manIcons))].forEach(u => ok(saved.includes(u), 'offline: ' + u + ', used by the page, is saved on the device'));
+  ok(new Set(saved).size === saved.length && saved.every(u => u.startsWith('/') ? routes.exclude.includes(u) : u.startsWith('https://dawnstudio.app/lib/')),
+    'offline: only published files and shared Dawn modules are saved, each once: ' + saved.filter(u => u.startsWith('/') && !routes.exclude.includes(u)));
+  ok(routes.exclude.includes('/sw.js') && scripts.includes('https://dawnstudio.app/lib/dawn-offline/v1/dawn-offline.js'), 'offline: the page registers the worker, and /sw.js is published');
+}
+{ // dawn-lang.js carries the language between Dawn apps. It works only if its tag names this page's own key, codes and buttons.
+  const tag = (markup.match(/<script [^>]*dawn-lang\/v1\/dawn-lang\.js"[^>]*>/) || [''])[0], at = n => (tag.match(new RegExp(n + '="([^"]*)"')) || [])[1] || '';
+  const e = bootEnv(); e.els['btn-zh'].on.click();
+  ok(at('data-key') in e.m.d, 'language hop: the tag fills the key the page really reads: ' + at('data-key'));
+  ok(at('data-langs') === Object.keys(I).join(), 'language hop: the tag lists exactly the languages the page has: ' + at('data-langs'));
+  at('data-langs').split(',').forEach(l => ok(markup.includes('id="' + at('data-click').replace('#', '').replace('{lang}', l) + '"'), 'language hop: the ' + l + ' button the tag presses exists'));
+  ok(!!tag && !/\b(defer|async|type="module")/.test(tag) && page.indexOf(tag) < page.indexOf('</head>'), 'language hop: it runs in <head>, before the page chooses a language');
+}
+{ // the theme script, run in a fake page: first paint, the switch, and a phone that blocks storage
+  const themeSrc = (page.match(/<script data-dawn-theme[^>]*>([\s\S]*?)<\/script>/) || ['', ''])[1];
+  const themeEnv = store => {
+    const attrs = {}, meta = {}, on = {}, el = a => ({ setAttribute(k, v) { a[k] = v; }, getAttribute: k => k in a ? a[k] : null, style: {} });
+    const root = el(attrs), w = { localStorage: store, document: { documentElement: root, querySelector: s => /theme-color/.test(s) ? el(meta) : null, addEventListener(t, f) { on[t] = f; } } };
+    w.window = w; vm.runInNewContext(themeSrc, w);
+    return { now: () => [attrs['data-theme'], root.style.colorScheme, meta.content].join(' '), click: hit => on.click({ target: { closest: s => hit && s === '[data-theme-toggle]' ? {} : null } }) };
+  };
+  const bg = t => (allCss.match(t === 'light' ? /\[data-theme="light"\]\{--bg:(#\w+)/ : /:root\{--bg:(#\w+)/) || [])[1];
+  const dark = 'dark dark ' + bg('dark'), light = 'light light ' + bg('light');
+  const s = memStore(), e = themeEnv(s);
+  ok(e.now() === dark, 'theme: dark on a first visit, and the browser bar takes the page colour: ' + e.now());
+  e.click(false); ok(e.now() === dark && !('dawn-theme' in s.d), 'theme: a click elsewhere changes nothing');
+  e.click(true); ok(e.now() === light && s.d['dawn-theme'] === 'light', 'theme: the switch turns the page light and remembers it: ' + e.now());
+  ok(themeEnv(s).now() === light, 'theme: the next visit opens light');
+  e.click(true); ok(e.now() === dark && s.d['dawn-theme'] === 'dark', 'theme: the switch goes back to dark');
+  ok(themeEnv(memStore({ 'dawn-theme': 'pink' })).now() === dark, 'theme: an unknown stored value falls back to dark');
+  const no = () => { throw new Error('blocked'); };
+  let b = null; try { b = themeEnv({ getItem: no, setItem: no }); b.click(true); } catch (x) { b = null; }
+  ok(!!b && / light /.test(' ' + b.now()), 'theme: with storage blocked the page still opens and the switch still works');
+  ok((markup.match(/<button[^>]*data-theme-toggle[^>]*aria-label="[^"]+"/g) || []).length === 1, 'theme: one labelled switch on the page');
+}
+{ // text stays readable (WCAG AA, 4.5:1) in both themes, on every surface it is drawn on
+  const vars = re => Object.fromEntries([...allCss.matchAll(re)].flatMap(m => [...m[1].matchAll(/--([\w-]+):(#[0-9a-f]{6})\b/g)].map(v => [v[1], v[2].slice(1)])));
+  const dark = vars(/:root\{([^}]*)\}/g), light = Object.assign({}, dark, vars(/\[data-theme="light"\]\{(--[^}]*)\}/g));
+  const pairs = { bg: 'text muted accent-soft text2 ink-gold', panel: 'text muted accent-soft text2 text2-2 ink-gold ink-gold-2', panel2: 'text text2-2', fill: 'ink-gold text2-3', text: 'bg', accent: 'on-fill' };
+  ok(light.bg !== dark.bg && light.text !== dark.text, 'contrast: the scan reads both themes');
+  [['dark', dark], ['light', light]].forEach(([n, t]) => Object.keys(pairs).forEach(b => pairs[b].split(' ').forEach(f => {
+    const r = contrast(t[f] || t[b], t[b]); ok(r >= 4.5, 'contrast: ' + n + ' --' + f + ' on --' + b + ' is at least 4.5:1: ' + r.toFixed(2)); })));
+}
+tmpDir(d => { // scripts/make-icons.mjs, run on a copy so the real icons are not touched; a stand-in Chrome writes down what it was asked for
+  fs.mkdirSync(path.join(d, 'scripts')); const mk = path.join(d, 'scripts/make-icons.mjs'), chrome = path.join(d, 'chrome');
+  fs.copyFileSync(path.join(__dirname, 'scripts/make-icons.mjs'), mk);
+  const fake = code => fs.writeFileSync(chrome, '#!' + process.execPath + '\n' + code, { mode: 0o755 });
+  fake('const a=process.argv,g=k=>a.find(x=>x.startsWith(k)).slice(k.length);require("fs").writeFileSync(g("--screenshot="),JSON.stringify({size:g("--window-size="),page:a[a.length-1].slice(7),html:require("fs").readFileSync(a[a.length-1].slice(7),"utf8")}))');
+  const r = child(process.execPath, [mk], { CHROME: chrome }), pngs = fs.readdirSync(d).filter(f => /\.png$/.test(f)).sort();
+  ok(r.status === 0 && pngs.join() === 'apple-touch-icon.png,icon-192.png,icon-512.png,icon-maskable-512.png', 'make-icons: writes the four icons the page and the manifest use: ' + pngs + r.stderr);
+  pngs.forEach(f => { const o = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), real = fs.readFileSync(path.join(__dirname, f));
+    ok(o.size === real.readUInt32BE(16) + ',' + real.readUInt32BE(20), 'make-icons: ' + f + ' is drawn at the size of the shipped file: ' + o.size);
+    ok(o.html.includes('scale(' + (/maskable/.test(f) ? '0.58' : '0.66') + ')') && /<rect width="64" height="64" fill="#0a0a0b"\/>/.test(o.html), 'make-icons: ' + f + ' has its artwork scale on a full background');
+    ok(!fs.existsSync(o.page), 'make-icons: ' + f + ' leaves no temporary page behind'); });
+  fake('process.exit(1)'); ok(child(process.execPath, [mk], { CHROME: chrome }).status !== 0, 'make-icons: a browser that fails is a failure, not a pass');
+});
+{ // recheck-walled.py main part: which pages are asked for, and which transcripts --since keeps (curl and pypdf replaced)
+  const run = args => child('python3', ['-c', ['import runpy, subprocess, sys, types', 'sys.dont_write_bytecode = True', 'F = "/sites/default/files/"',
+    'pages = {"/tabled-documents": \'<a href="/a/TD-1-Medical%20Travel.pdf"><a href="/a/TD-2-Budget.pdf"><a href="/a/TD-2-Budget.pdf">\',',
+    '  "/hansard": " ".join(\'"\' + F + p + \'"\' for p in ["2026-11/20261105_Blues_English.pdf", "2026-11/20261106_Blues_English.pdf", "2027-02/20270201_Blues_English_0.pdf", "2027-02/20270201_Blues_Inuktitut.pdf"])}',
+    'def curl(a, **k): return types.SimpleNamespace(stdout=next((v for p, v in pages.items() if a[-1].endswith(p)), a[-1]).encode() + b"\\n200")', 'subprocess.run = curl',
+    'sys.modules["pypdf"] = types.SimpleNamespace(PdfReader=lambda b: types.SimpleNamespace(pages=[types.SimpleNamespace(extract_text=lambda: "medical travel policy of " + b.read().decode())]))',
+    'sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")'].join('\n'), path.join(__dirname, 'scripts/recheck-walled.py')].concat(args));
+  const a = run([]), b = run(['--since', '20270101']), quoted = r => [...r.stdout.matchAll(/^ {2}(\d{8})_/gm)].map(m => m[1]).join();
+  ok(a.status === 0 && (a.stdout.match(/^LOADED 200 /gm) || []).length === 8 && (a.stdout.match(/^CHANGED 200 /gm) || []).length === 3, 'recheck-walled: reports all 8 unread pages and all 3 cited sources: ' + a.stderr);
+  ok(/tabled documents listed: 2; naming medical travel: \['\/a\/TD-1-Medical%20Travel\.pdf'\]/.test(a.stdout), 'recheck-walled: each tabled document counted once, the medical travel one named');
+  ok(quoted(a) === '20261106,20270201' && /2 English transcripts since 20261106/.test(a.stdout), 'recheck-walled: by default reads the English transcripts from 2026-11-06 on, that day included: ' + quoted(a));
+  ok(quoted(b) === '20270201' && /1 English transcripts since 20270101/.test(b.stdout), 'recheck-walled: --since leaves older transcripts out: ' + quoted(b));
+}
+{ // with no network this suite must say what it could not run, count it as a failure, and still print its summary
+  const r = child(process.execPath, [__filename], { DAWN_SPACE_FILE: path.join(__dirname, 'no-such-file.js') });
+  ok(r.status === 1 && /FAIL shared Dawn Space module not reachable/.test(r.stderr) && /\d+ passed, 1 failed$/m.test(r.stdout), 'suite: shared module unreachable → one clear failure and a summary, not a crash: ' + r.stdout);
 }
 
 // --- live --------------------------------------------------------------------------------
@@ -1041,7 +1136,4 @@ async function live() {
   }
 }
 
-publishTests().then(() => process.argv.includes('--live') ? live() : undefined).catch(e => ok(false, 'async tests: ' + (e.stack || e.message))).then(() => {
-  console.log(passed + ' passed, ' + failed + ' failed' + (knownBugs ? ', ' + knownBugs + ' known bugs (see KNOWN BUG lines)' : ''));
-  process.exit(failed ? 1 : 0);
-});
+publishTests().then(() => process.argv.includes('--live') ? live() : undefined).catch(e => ok(false, 'async tests: ' + (e.stack || e.message))).then(finish);
