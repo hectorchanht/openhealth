@@ -23,7 +23,7 @@ OpenHealth 以最淺白的語言打開整個健康世界（生、老、病、死
 - `index.html`：頁面（EN / 繁中；`?lang=zh` 及 `#card-<id>` / `#hall-<id>` 是 URL state）。
 - `cards.js`：種子內容包，即已發佈卡片的唯一來源，另包含規則及 renderer。不需 build，沒有 deps。
 - `space.js`：Space，即「我的覆診紙」（`#space`）：儲存卡片、剔選要帶去問的問題、加上備註、列印。只儲存於此瀏覽器（`localStorage` key `openhealth-space-v1`）：卡片 id、問題 index、儲存當時該卡的 `checked` 日期，以及備註。不儲存卡片文字，沒有網絡呼叫，沒有 analytics。從 `OpenHealthCards.published()` 讀取卡片。其儲存規則（只限本機的 store、偵測儲存空間被封鎖、絕不覆寫無法讀取的資料、計算 orphan 數目）來自唯一共用的 Dawn Space module，`https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js`（repo dawn-studio），以 URL 載入；`test.js` 固定其 MD5（`SHARED_MD5`），並下載它作測試（`DAWN_SPACE_FILE=<path>` 可改用本機副本）。
-- `scripts/make-icons.mjs`：`node scripts/make-icons.mjs` 以 favicon 標誌重建 app icon（headless Chrome，沒有 deps）：圖案佔 66%，置中於黑底；另有佔 58% 的 `icon-maskable-512.png`，用於 `purpose: "maskable"`（design lint T3，conv-411）。
+- `scripts/make-icons.mjs`：`node scripts/make-icons.mjs` 以檔內唯一標誌繪出 `favicon.svg`、`favicon.ico` 及所有 app icon（沒有 deps）。`test.js` 會執行 `test/icons.test.mjs` 重新繪製並比對；圖檔不符、邊緣有第二種顏色，或標誌超出 launcher 圓形裁切範圍，即告失敗。
 - `test.js`：`node test.js`（離線）／`node test.js --live`（另以 MD5 檢查已部署檔案與 repo 相符）。CI 在每次 push 及每週執行。
 
 ## 卡片規則（違反任何一項，test.js 即告失敗）

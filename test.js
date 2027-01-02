@@ -1083,19 +1083,8 @@ const allCss = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m
   [['dark', dark], ['light', light]].forEach(([n, t]) => Object.keys(pairs).forEach(b => pairs[b].split(' ').forEach(f => {
     const r = contrast(t[f] || t[b], t[b]); ok(r >= 4.5, 'contrast: ' + n + ' --' + f + ' on --' + b + ' is at least 4.5:1: ' + r.toFixed(2)); })));
 }
-tmpDir(d => { // scripts/make-icons.mjs, run on a copy so the real icons are not touched; a stand-in Chrome writes down what it was asked for
-  fs.mkdirSync(path.join(d, 'scripts')); const mk = path.join(d, 'scripts/make-icons.mjs'), chrome = path.join(d, 'chrome');
-  fs.copyFileSync(path.join(__dirname, 'scripts/make-icons.mjs'), mk);
-  const fake = code => fs.writeFileSync(chrome, '#!' + process.execPath + '\n' + code, { mode: 0o755 });
-  fake('const a=process.argv,g=k=>a.find(x=>x.startsWith(k)).slice(k.length);require("fs").writeFileSync(g("--screenshot="),JSON.stringify({size:g("--window-size="),page:a[a.length-1].slice(7),html:require("fs").readFileSync(a[a.length-1].slice(7),"utf8")}))');
-  const r = child(process.execPath, [mk], { CHROME: chrome }), pngs = fs.readdirSync(d).filter(f => /\.png$/.test(f)).sort();
-  ok(r.status === 0 && pngs.join() === 'apple-touch-icon.png,icon-192.png,icon-512.png,icon-maskable-512.png', 'make-icons: writes the four icons the page and the manifest use: ' + pngs + r.stderr);
-  pngs.forEach(f => { const o = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), real = fs.readFileSync(path.join(__dirname, f));
-    ok(o.size === real.readUInt32BE(16) + ',' + real.readUInt32BE(20), 'make-icons: ' + f + ' is drawn at the size of the shipped file: ' + o.size);
-    ok(o.html.includes('scale(' + (/maskable/.test(f) ? '0.58' : '0.66') + ')') && /<rect width="64" height="64" fill="#0a0a0b"\/>/.test(o.html), 'make-icons: ' + f + ' has its artwork scale on a full background');
-    ok(!fs.existsSync(o.page), 'make-icons: ' + f + ' leaves no temporary page behind'); });
-  fake('process.exit(1)'); ok(child(process.execPath, [mk], { CHROME: chrome }).status !== 0, 'make-icons: a browser that fails is a failure, not a pass');
-});
+{ const r = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'test/icons.test.mjs')], { encoding: 'utf8' });
+  ok(r.status === 0, 'icons: every icon file is the drawing in scripts/make-icons.mjs, inside the circle crop' + (r.status ? '\n' + r.stdout : '')); }
 { // recheck-walled.py main part: which pages are asked for, and which transcripts --since keeps (curl and pypdf replaced)
   const run = args => child('python3', ['-c', ['import runpy, subprocess, sys, types', 'sys.dont_write_bytecode = True', 'F = "/sites/default/files/"',
     'pages = {"/tabled-documents": \'<a href="/a/TD-1-Medical%20Travel.pdf"><a href="/a/TD-2-Budget.pdf"><a href="/a/TD-2-Budget.pdf">\',',
